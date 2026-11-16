@@ -15,12 +15,17 @@ import jogo.appstate.InteractionAppState;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 
+import jogo.gameobject.item.Chest;
+import jogo.inventory.Inventory;
+import com.jme3.math.Vector3f;
+
 /**
  * Main application entry.
  */
 public class Jogo extends SimpleApplication {
 
     public static void main(String[] args) {
+
         // LWJGL's legacy memory backend uses deprecated sun.misc.Unsafe APIs.
         // FFM is available on Java 25+; preserve explicit user backend choices.
         if (Runtime.version().feature() >= 25
@@ -41,6 +46,10 @@ public class Jogo extends SimpleApplication {
     }
 
     private BulletAppState bulletAppState;
+    private WorldAppState world;
+    private GameRegistry registry;
+    private Inventory playerInventory;
+    private boolean chestPlaced = false;
 
     @Override
     public void simpleInitApp() {
@@ -59,19 +68,22 @@ public class Jogo extends SimpleApplication {
         InputAppState input = new InputAppState();
         stateManager.attach(input);
 
-        WorldAppState world = new WorldAppState(rootNode, assetManager, physicsSpace, cam, input);
+        world = new WorldAppState(rootNode, assetManager, physicsSpace, cam, input);
         stateManager.attach(world);
 
         // Engine registry and render layers
-        GameRegistry registry = new GameRegistry();
+        registry = new GameRegistry();
         RenderIndex renderIndex = new RenderIndex();
         stateManager.attach(new RenderAppState(rootNode, assetManager, registry, renderIndex));
         stateManager.attach(new InteractionAppState(rootNode, cam, input, renderIndex, world));
 
         // Demo objects
-        // Chest chest = new Chest();
-        // chest.setPosition(26.5f, world.getRecommendedSpawnPosition().y - 2f, 26.5f);
-        // registry.add(chest);
+        playerInventory = new Inventory(6);
+
+        Chest chest = new Chest(playerInventory);
+        com.jme3.math.Vector3f spawn = world.getRecommendedSpawnPosition();
+        chest.setPosition(spawn.x + 3f, spawn.y - 1f, spawn.z);
+        registry.add(chest);
 
         PlayerAppState player = new PlayerAppState(rootNode, assetManager, cam, input, physicsSpace, world);
         stateManager.attach(player);
@@ -92,5 +104,24 @@ public class Jogo extends SimpleApplication {
 
         // HUD (just a crosshair for now)
         stateManager.attach(new HudAppState(guiNode, assetManager));
+    }
+    @Override
+    public void simpleUpdate(float tpf) {
+        if (!chestPlaced && world.getVoxelWorld() != null) {
+            placeChest();
+            chestPlaced = true;
+        }
+    }
+
+    private void placeChest() {
+        Vector3f spawn = world.getRecommendedSpawnPosition();
+        float x = spawn.x;
+        float z = spawn.z - 2f;   // 2 blocos à frente de onde nasces
+        int groundY = world.getVoxelWorld().getTopSolidY((int) x, (int) z);
+
+        Chest chest = new Chest(playerInventory);
+        chest.setPosition(x, groundY + 1.3f, z);   // pousado em cima do chão
+        registry.add(chest);
+        System.out.println("Chest colocado em " + x + ", " + (groundY + 1.3f) + ", " + z);
     }
 }
