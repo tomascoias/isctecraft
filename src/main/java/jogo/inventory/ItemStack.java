@@ -5,15 +5,15 @@ public class ItemStack {
 
     public static final int MAX_STACK = 64;
 
-    private final String itemName;
+    private final ItemType type;
     private int quantity;
 
-    public ItemStack(String itemName, int quantity) {
-        this.itemName = itemName;
+    public ItemStack(ItemType type, int quantity) {
+        this.type = type;
         this.quantity = quantity;
     }
 
-    public String getItemName() { return itemName; }
+    public ItemType getType() { return type; }
     public int getQuantity() { return quantity; }
 
     public int freeSpace() { return MAX_STACK - quantity; }
@@ -24,6 +24,6 @@ public class ItemStack {
 
     @Override
     public String toString() {
-        return itemName + " x" + quantity;
+        return type.getDisplayName() + " x" + quantity;
     }
 }

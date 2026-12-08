@@ -38,7 +38,7 @@ public class VoxelPalette {
     public static final byte DIRT_ID = 1;
     public static final byte STONE_ID = 2;
     public static final byte WOOD_ID = 3;
-    public static final byte GRASS_ID = 5;
     public static final byte LEAVES_ID = 4;
+    public static final byte GRASS_ID = 5;
 }
 

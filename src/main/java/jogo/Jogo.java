@@ -18,6 +18,7 @@ import jogo.engine.RenderIndex;
 import jogo.gameobject.item.Chest;
 import jogo.inventory.Inventory;
 import com.jme3.math.Vector3f;
+import jogo.inventory.BlockCollector;
 
 /**
  * Main application entry.
@@ -79,11 +80,7 @@ public class Jogo extends SimpleApplication {
 
         // Demo objects
         playerInventory = new Inventory(6);
-
-        Chest chest = new Chest(playerInventory);
-        com.jme3.math.Vector3f spawn = world.getRecommendedSpawnPosition();
-        chest.setPosition(spawn.x + 3f, spawn.y - 1f, spawn.z);
-        registry.add(chest);
+        world.setBlockBreakListener(new BlockCollector(playerInventory));
 
         PlayerAppState player = new PlayerAppState(rootNode, assetManager, cam, input, physicsSpace, world);
         stateManager.attach(player);

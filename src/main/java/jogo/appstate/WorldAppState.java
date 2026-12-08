@@ -12,8 +12,6 @@ import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 import jogo.voxel.VoxelWorld;
-import jogo.voxel.blocks.DirtBlockType;
-import jogo.voxel.blocks.StoneBlockType;
 
 public class WorldAppState extends BaseAppState {
 
@@ -28,6 +26,7 @@ public class WorldAppState extends BaseAppState {
     private Node worldNode;
     private VoxelWorld voxelWorld;
     private com.jme3.math.Vector3f spawnPosition;
+    private jogo.engine.BlockBreakListener blockBreakListener;
 
     public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam, InputAppState input) {
         this.rootNode = rootNode;
@@ -72,6 +71,10 @@ public class WorldAppState extends BaseAppState {
         return spawnPosition != null ? spawnPosition.clone() : new com.jme3.math.Vector3f(25.5f, 12f, 25.5f);
     }
 
+    public void setBlockBreakListener(jogo.engine.BlockBreakListener listener) {
+        this.blockBreakListener = listener;
+    }
+
     public VoxelWorld getVoxelWorld() {
         return voxelWorld;
     }
@@ -81,9 +84,13 @@ public class WorldAppState extends BaseAppState {
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
             var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
             hit.ifPresent(cell -> {
+                byte brokenId = voxelWorld.getBlock(cell.x, cell.y, cell.z);
                 if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
                     voxelWorld.rebuildDirtyChunks(physicsSpace);
                     playerAppState.refreshPhysics();
+                    if (blockBreakListener != null) {
+                        blockBreakListener.onBlockBroken(brokenId);
+                    }
                 }
             });
         }
