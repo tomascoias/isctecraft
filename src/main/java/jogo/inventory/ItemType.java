@@ -7,7 +7,8 @@ public enum ItemType {
     PLANKS("Tábuas"),
     STICK("Paus"),
     WOODEN_PICKAXE("Picareta de Madeira"),
-    STONE_PICKAXE("Picareta de Pedra");
+    STONE_PICKAXE("Picareta de Pedra"),
+    MUSHROOM("Cogumelo");
 
     private final String displayName;
 

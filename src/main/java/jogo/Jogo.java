@@ -16,6 +16,7 @@ import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 
 import jogo.gameobject.item.Chest;
+import jogo.gameobject.item.Mushroom;
 import jogo.inventory.Inventory;
 import com.jme3.math.Vector3f;
 import jogo.inventory.BlockCollector;
@@ -126,6 +127,7 @@ public class Jogo extends SimpleApplication {
     private void placeObjects() {
         placeOnGround(new Chest(playerInventory), 0f);
         placeOnGround(new CraftingTable(recipeBook, playerInventory, craftingScreen), 2f);
+        placeOnGround(new Mushroom(playerInventory, registry), -2f);
     }
 
     private void placeOnGround(GameObject object, float offsetX) {

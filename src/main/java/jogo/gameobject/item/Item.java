@@ -1,14 +1,14 @@
 package jogo.gameobject.item;
 
 import jogo.gameobject.GameObject;
+import jogo.gameobject.Interactable;
 
-public abstract class Item extends GameObject {
+public abstract class Item extends GameObject implements Interactable {
 
     protected Item(String name) {
         super(name);
     }
 
-    public void onInteract() {
-        // Hook for interaction logic (engine will route interactions)
-    }
+    @Override
+    public void onInteract() {}
 }
