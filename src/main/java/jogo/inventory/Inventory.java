@@ -20,7 +20,7 @@ public class Inventory {
     /** Adiciona itens; lança exceção se não couberem (e nesse caso não altera nada). */
     public void add(ItemType type, int amount) throws InventoryFullException {
         if (amount > spaceFor(type)) {
-            throw new InventoryFullException("Sem espaço para " + amount + "x " + type.getDisplayName());
+            throw new InventoryFullException("Sem espaço!");
         }
         for (ItemStack stack : slots) {
             if (amount == 0) break;

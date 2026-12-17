@@ -3,7 +3,11 @@ package jogo.inventory;
 public enum ItemType {
     DIRT("Terra"),
     STONE("Pedra"),
-    WOOD("Madeira");
+    WOOD("Madeira"),
+    PLANKS("Tábuas"),
+    STICK("Paus"),
+    WOODEN_PICKAXE("Picareta de Madeira"),
+    STONE_PICKAXE("Picareta de Pedra");
 
     private final String displayName;
 

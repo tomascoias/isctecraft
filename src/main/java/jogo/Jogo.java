@@ -20,6 +20,12 @@ import jogo.inventory.Inventory;
 import com.jme3.math.Vector3f;
 import jogo.inventory.BlockCollector;
 
+import jogo.crafting.RecipeBook;
+import jogo.gameobject.GameObject;
+import jogo.gameobject.item.CraftingTable;
+import jogo.appstate.CraftingMenuAppState;
+import jogo.engine.CraftingScreen;
+
 /**
  * Main application entry.
  */
@@ -50,7 +56,10 @@ public class Jogo extends SimpleApplication {
     private WorldAppState world;
     private GameRegistry registry;
     private Inventory playerInventory;
-    private boolean chestPlaced = false;
+    private RecipeBook recipeBook;
+    private CraftingScreen craftingScreen;
+    private boolean objectsPlaced = false;
+
 
     @Override
     public void simpleInitApp() {
@@ -80,6 +89,10 @@ public class Jogo extends SimpleApplication {
 
         // Demo objects
         playerInventory = new Inventory(6);
+        recipeBook = RecipeBook.createDefault();
+        CraftingMenuAppState craftingMenu = new CraftingMenuAppState(input);
+        stateManager.attach(craftingMenu);
+        craftingScreen = craftingMenu;
         world.setBlockBreakListener(new BlockCollector(playerInventory));
 
         PlayerAppState player = new PlayerAppState(rootNode, assetManager, cam, input, physicsSpace, world);
@@ -104,21 +117,25 @@ public class Jogo extends SimpleApplication {
     }
     @Override
     public void simpleUpdate(float tpf) {
-        if (!chestPlaced && world.getVoxelWorld() != null) {
-            placeChest();
-            chestPlaced = true;
+        if (!objectsPlaced && world.getVoxelWorld() != null) {
+            placeObjects();
+            objectsPlaced = true;
         }
     }
 
-    private void placeChest() {
+    private void placeObjects() {
+        placeOnGround(new Chest(playerInventory), 0f);
+        placeOnGround(new CraftingTable(recipeBook, playerInventory, craftingScreen), 2f);
+    }
+
+    private void placeOnGround(GameObject object, float offsetX) {
         Vector3f spawn = world.getRecommendedSpawnPosition();
-        float x = spawn.x;
+        float x = spawn.x + offsetX;
         float z = spawn.z - 2f;   // 2 blocos à frente de onde nasces
         int groundY = world.getVoxelWorld().getTopSolidY((int) x, (int) z);
 
-        Chest chest = new Chest(playerInventory);
-        chest.setPosition(x, groundY + 1.3f, z);   // pousado em cima do chão
-        registry.add(chest);
-        System.out.println("Chest colocado em " + x + ", " + (groundY + 1.3f) + ", " + z);
+        object.setPosition(x, groundY + 1.3f, z);   // pousado em cima do chão
+        registry.add(object);
+        System.out.println(object.getName() + " colocado em " + x + ", " + (groundY + 1.3f) + ", " + z);
     }
 }
