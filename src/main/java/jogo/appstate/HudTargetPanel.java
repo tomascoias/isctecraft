@@ -79,7 +79,7 @@ class HudTargetPanel {
         radarText.setSize(15f);
         radarText.setColor(ColorRGBA.White);
 
-        radarNode.attachChild(createQuad("RadarBg", 285f, 30f, BG_COLOR));
+        radarNode.attachChild(createQuad("RadarBg", 320f, 30f, BG_COLOR));
         radarText.setLocalTranslation(12f, 23f, 1f);
         radarNode.attachChild(radarText);
 
@@ -102,7 +102,7 @@ class HudTargetPanel {
     void layout(int screenW, int screenH) {
         this.screenW = screenW;
         this.screenH = screenH;
-        radarNode.setLocalTranslation(screenW - 285f - 20f, 20f, 2f);
+        radarNode.setLocalTranslation(screenW - 320f - 20f, 20f, 2f);
         this.currentPromptKey = "";
     }
 
@@ -178,7 +178,7 @@ class HudTargetPanel {
         Collections.sort(enemies, new NpcDistanceComparator(player));
         NPC closest = enemies.get(0);
         int dist = (int) Math.round(closest.distanceXZ(player));
-        radarText.setText("Inimigo +perto: " + closest.getName() + " (" + dist + "m)");
+        radarText.setText("Inimigo mais perto: " + closest.getName() + " (" + dist + "m)");
         radarText.setColor(dist <= 10 ? ENEMY_HP_COLOR : TITLE_COLOR);
     }
 

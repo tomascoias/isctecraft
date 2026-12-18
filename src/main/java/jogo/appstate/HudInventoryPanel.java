@@ -117,7 +117,7 @@ class HudInventoryPanel {
 
         if (slots.isEmpty()) {
             BitmapText empty = new BitmapText(font);
-            empty.setText("(vazio - segura clique esq. para minar)");
+            empty.setText("(vazio - segura botão esq. do rato para partir)");
             empty.setSize(14f);
             empty.setColor(new ColorRGBA(0.78f, 0.78f, 0.82f, 1f));
             lines.add(empty);

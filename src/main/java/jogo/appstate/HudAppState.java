@@ -211,7 +211,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
         layoutHud();
         refreshHealthBar();
         healthDirty = false;
-        showMessage("Bem-vindo! Segura o botão esquerdo para minar blocos, usa E em NPCs/objetos e H para Sopa.");
+        showMessage("Bem-vindo! Segura o botao esquerdo do rato para partir blocos, usa E em NPCs/objetos e H para Sopa.");
     }
 
     private void initCoreElements() {
@@ -278,7 +278,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
 
         // Legenda de controlos
         controlsHint = new BitmapText(font);
-        controlsHint.setText("[Segurar Esq] Minar  |  [E] Interagir / Atacar  |  [H] Sopa  |  [R] Respawn");
+        controlsHint.setText("[Segurar Rato Esq.] Partir  |  [E] Interagir / Atacar  |  [H] Sopa  |  [R] Respawn");
         controlsHint.setSize(14f);
         controlsHint.setColor(ColorRGBA.White);
         controlsNode.attachChild(createQuad("ControlsBg",
@@ -359,7 +359,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
         float p = Math.max(0.02f, Math.min(1f, worldAppState.getMiningProgress()));
         miningFill.setLocalScale(p, 1f, 1f);
         int pct = Math.min(100, Math.round(p * 100f));
-        miningText.setText("A minar " + worldAppState.getMiningBlockLabel() + "... " + pct + "%");
+        miningText.setText("A partir " + worldAppState.getMiningBlockLabel() + "... " + pct + "%");
         miningBarNode.setCullHint(Spatial.CullHint.Inherit);
     }
 
