@@ -25,6 +25,7 @@ public class VoxelWorld {
     private final Node node = new Node("VoxelWorld");
     private final Map<Byte, Geometry> geoms = new HashMap<>();
     private final Map<Byte, Material> materials = new HashMap<>();
+    private final Map<Byte, Material> chunkMaterialCache = new HashMap<>();
 
     private boolean lit = true;       // Shading: On by default
     private boolean wireframe = false; // Wireframe: Off by default
@@ -270,7 +271,7 @@ public class VoxelWorld {
             for (int cy = 0; cy < chunkCountY; cy++) {
                 for (int cz = 0; cz < chunkCountZ; cz++) {
                     Chunk chunk = chunks[cx][cy][cz];
-                    chunk.buildMesh(assetManager, palette);
+                    chunk.buildMesh(assetManager, palette, this, chunkMaterialCache);
                     node.attachChild(chunk.getNode());
                 }
             }
@@ -333,6 +334,10 @@ public class VoxelWorld {
             if (isSolid(x,y,z)) return Optional.of(new Vector3i(x,y,z));
         }
         return Optional.empty();
+    }
+
+    public boolean isBlockSolid(int x, int y, int z) {
+        return isSolid(x, y, z);
     }
 
     private boolean isSolid(int x, int y, int z) {
@@ -411,7 +416,7 @@ public class VoxelWorld {
                     Chunk chunk = chunks[cx][cy][cz];
                     if (chunk.isDirty()) {
                         System.out.println("Rebuilding chunk: " + cx + "," + cy + "," + cz);
-                        chunk.buildMesh(assetManager, palette);
+                        chunk.buildMesh(assetManager, palette, this, chunkMaterialCache);
                         chunk.updatePhysics(physicsSpace);
                         chunk.clearDirty();
                         rebuilt++;

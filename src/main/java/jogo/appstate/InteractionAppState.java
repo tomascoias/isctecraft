@@ -10,7 +10,7 @@ import com.jme3.scene.Spatial;
 import com.jme3.collision.CollisionResults;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.GameObject;
-import jogo.gameobject.item.Item;
+import jogo.gameobject.Interactable;
 import jogo.voxel.VoxelWorld;
 
 public class InteractionAppState extends BaseAppState {
@@ -20,6 +20,7 @@ public class InteractionAppState extends BaseAppState {
     private final InputAppState input;
     private final RenderIndex renderIndex;
     private final WorldAppState world;
+    private PlayerAppState playerAppState;
     private float reach = 5.5f;
 
     public InteractionAppState(Node rootNode, Camera cam, InputAppState input, RenderIndex renderIndex, WorldAppState world) {
@@ -30,6 +31,10 @@ public class InteractionAppState extends BaseAppState {
         this.world = world;
     }
 
+    public void setPlayerAppState(PlayerAppState playerAppState) {
+        this.playerAppState = playerAppState;
+    }
+
     @Override
     protected void initialize(Application app) { }
 
@@ -37,26 +42,33 @@ public class InteractionAppState extends BaseAppState {
     public void update(float tpf) {
         if (!input.isMouseCaptured()) return;
         if (!input.consumeInteractRequested()) return;
+        if (playerAppState != null && playerAppState.getPlayer() != null && !playerAppState.getPlayer().isAlive()) {
+            return;
+        }
 
         Vector3f origin = cam.getLocation();
         Vector3f dir = cam.getDirection().normalize();
 
-        // 1) Try to interact with a rendered GameObject (items)
+        // 1) Try to interact with any rendered Interactable GameObject (Items and NPCs)
         Ray ray = new Ray(origin, dir);
         ray.setLimit(reach);
         CollisionResults results = new CollisionResults();
-        rootNode.collideWith(ray, results);
+        Spatial targetRoot = rootNode.getChild("GameObjects");
+        if (targetRoot == null) {
+            targetRoot = rootNode;
+        }
+        targetRoot.collideWith(ray, results);
         if (results.size() > 0) {
             Spatial hit = results.getClosestCollision().getGeometry();
             GameObject obj = findRegistered(hit);
-            if (obj instanceof Item item) {
-                item.onInteract();
-                System.out.println("Interacted with item: " + obj.getName());
-                return; // prefer item interaction if both are hit
+            if (obj instanceof Interactable interactable) {
+                interactable.onInteract();
+                System.out.println("Interacted with: " + obj.getName());
+                return; // prefer object interaction if both are hit
             }
         }
 
-        // 2) If no item hit, consider voxel block under crosshair (exercise for students)
+        // 2) If no object hit, consider voxel block under crosshair (exercise for students)
         VoxelWorld vw = world != null ? world.getVoxelWorld() : null;
         if (vw != null) {
             vw.pickFirstSolid(cam, reach).ifPresent(cell -> {

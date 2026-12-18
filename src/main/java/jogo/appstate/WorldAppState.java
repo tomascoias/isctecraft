@@ -11,9 +11,19 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
+import jogo.gameobject.character.Player;
+import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
+import java.util.Optional;
+
+/**
+ * AppState do mundo de vóxeis: iluminação global, geração de terreno e lógica de mineração progressiva
+ * (delegando os efeitos visuais para {@link WorldVisualEffects}).
+ */
 public class WorldAppState extends BaseAppState {
+
+    private static final float REACH_DISTANCE = 6.0f;
 
     private final Node rootNode;
     private final AssetManager assetManager;
@@ -22,11 +32,24 @@ public class WorldAppState extends BaseAppState {
     private final InputAppState input;
     private PlayerAppState playerAppState;
 
-    // world root for easy cleanup
     private Node worldNode;
     private VoxelWorld voxelWorld;
-    private com.jme3.math.Vector3f spawnPosition;
+    private Vector3f spawnPosition;
     private jogo.engine.BlockBreakListener blockBreakListener;
+    private WorldVisualEffects visualEffects;
+
+    private AmbientLight ambientLight;
+    private DirectionalLight sunLight;
+    private DirectionalLight skyFillLight;
+    private DirectionalLight bounceLight;
+
+    // Estado atual de mineração progressiva
+    private boolean miningActive = false;
+    private int miningX = Integer.MIN_VALUE;
+    private int miningY = Integer.MIN_VALUE;
+    private int miningZ = Integer.MIN_VALUE;
+    private float miningProgress = 0f;
+    private String miningBlockLabel = "";
 
     public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam, InputAppState input) {
         this.rootNode = rootNode;
@@ -45,17 +68,8 @@ public class WorldAppState extends BaseAppState {
         worldNode = new Node("World");
         rootNode.attachChild(worldNode);
 
-        // Lighting
-        AmbientLight ambient = new AmbientLight();
-        ambient.setColor(ColorRGBA.White.mult(0.20f)); // slightly increased ambient
-        worldNode.addLight(ambient);
+        setupGlobalLights();
 
-        DirectionalLight sun = new DirectionalLight();
-        sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh contrast
-        sun.setColor(ColorRGBA.White.mult(0.85f)); // slightly dimmer sun
-        worldNode.addLight(sun);
-
-        // Voxel world 16x16x16 (reduced size for simplicity)
         voxelWorld = new VoxelWorld(assetManager, 320, 32, 320);
         voxelWorld.generateLayers();
         voxelWorld.buildMeshes();
@@ -63,12 +77,35 @@ public class WorldAppState extends BaseAppState {
         worldNode.attachChild(voxelWorld.getNode());
         voxelWorld.buildPhysics(physicsSpace);
 
-        // compute recommended spawn
         spawnPosition = voxelWorld.getRecommendedSpawn();
+
+        visualEffects = new WorldVisualEffects(assetManager);
+        visualEffects.attachTo(rootNode, spawnPosition);
     }
 
-    public com.jme3.math.Vector3f getRecommendedSpawnPosition() {
-        return spawnPosition != null ? spawnPosition.clone() : new com.jme3.math.Vector3f(25.5f, 12f, 25.5f);
+    private void setupGlobalLights() {
+        ambientLight = new AmbientLight();
+        ambientLight.setColor(new ColorRGBA(0.45f, 0.48f, 0.52f, 1f));
+        rootNode.addLight(ambientLight);
+
+        sunLight = new DirectionalLight();
+        sunLight.setDirection(new Vector3f(-0.35f, -1.2f, -0.25f).normalizeLocal());
+        sunLight.setColor(new ColorRGBA(0.82f, 0.80f, 0.75f, 1f));
+        rootNode.addLight(sunLight);
+
+        skyFillLight = new DirectionalLight();
+        skyFillLight.setDirection(new Vector3f(0.45f, -0.45f, 0.35f).normalizeLocal());
+        skyFillLight.setColor(new ColorRGBA(0.38f, 0.42f, 0.48f, 1f));
+        rootNode.addLight(skyFillLight);
+
+        bounceLight = new DirectionalLight();
+        bounceLight.setDirection(new Vector3f(-0.20f, 0.65f, 0.55f).normalizeLocal());
+        bounceLight.setColor(new ColorRGBA(0.20f, 0.22f, 0.24f, 1f));
+        rootNode.addLight(bounceLight);
+    }
+
+    public Vector3f getRecommendedSpawnPosition() {
+        return spawnPosition != null ? spawnPosition.clone() : new Vector3f(25.5f, 12f, 25.5f);
     }
 
     public void setBlockBreakListener(jogo.engine.BlockBreakListener listener) {
@@ -79,30 +116,128 @@ public class WorldAppState extends BaseAppState {
         return voxelWorld;
     }
 
+    public boolean isMining() {
+        return miningActive && miningProgress > 0f;
+    }
+
+    public float getMiningProgress() {
+        return miningProgress;
+    }
+
+    public String getMiningBlockLabel() {
+        return miningBlockLabel;
+    }
+
     @Override
     public void update(float tpf) {
-        if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
-            var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
-            hit.ifPresent(cell -> {
-                byte brokenId = voxelWorld.getBlock(cell.x, cell.y, cell.z);
-                if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
-                    voxelWorld.rebuildDirtyChunks(physicsSpace);
-                    playerAppState.refreshPhysics();
-                    if (blockBreakListener != null) {
-                        blockBreakListener.onBlockBroken(brokenId);
-                    }
-                }
-            });
+        if (visualEffects != null) {
+            visualEffects.update(tpf);
         }
         if (input != null && input.consumeToggleShadingRequested()) {
             voxelWorld.toggleRenderDebug();
         }
+        if (input != null) {
+            input.consumeBreakRequested();
+        }
+
+        boolean canMine = input != null
+                && input.isMouseCaptured()
+                && (playerAppState == null || playerAppState.getPlayer() == null || playerAppState.getPlayer().isAlive());
+
+        if (!canMine || voxelWorld == null) {
+            visualEffects.hideSelection();
+            resetMining();
+            return;
+        }
+
+        Optional<VoxelWorld.Vector3i> hit = voxelWorld.pickFirstSolid(cam, REACH_DISTANCE);
+        if (hit.isEmpty()) {
+            visualEffects.hideSelection();
+            resetMining();
+            return;
+        }
+
+        VoxelWorld.Vector3i cell = hit.get();
+        visualEffects.showSelection(cell.x, cell.y, cell.z);
+
+        if (!input.isBreakHeld()) {
+            resetMining();
+            return;
+        }
+
+        advanceMining(cell, tpf);
+    }
+
+    private void advanceMining(VoxelWorld.Vector3i cell, float tpf) {
+        byte blockId = voxelWorld.getBlock(cell.x, cell.y, cell.z);
+        if (!miningActive || cell.x != miningX || cell.y != miningY || cell.z != miningZ) {
+            miningActive = true;
+            miningX = cell.x;
+            miningY = cell.y;
+            miningZ = cell.z;
+            miningProgress = 0f;
+            miningBlockLabel = labelForBlock(blockId);
+        }
+
+        Player player = playerAppState != null ? playerAppState.getPlayer() : null;
+        float toolSpeed = player != null ? player.getMiningSpeedMultiplier() : 1.0f;
+        miningProgress += (tpf * toolSpeed) / baseBreakTimeForBlock(blockId);
+
+        if (miningProgress >= 1.0f) {
+            if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
+                voxelWorld.rebuildDirtyChunks(physicsSpace);
+                if (playerAppState != null) {
+                    playerAppState.refreshPhysics();
+                }
+                visualEffects.spawnBreakParticles(cell.x, cell.y, cell.z, blockId);
+                if (blockBreakListener != null) {
+                    blockBreakListener.onBlockBroken(blockId);
+                }
+            }
+            resetMining();
+        } else {
+            visualEffects.showCrack(cell.x, cell.y, cell.z, miningProgress);
+        }
+    }
+
+    private void resetMining() {
+        miningActive = false;
+        miningProgress = 0f;
+        miningBlockLabel = "";
+        if (visualEffects != null) {
+            visualEffects.hideCrack();
+        }
+    }
+
+    private float baseBreakTimeForBlock(byte blockId) {
+        if (blockId == VoxelPalette.STONE_ID) return 2.10f;
+        if (blockId == VoxelPalette.WOOD_ID) return 1.10f;
+        if (blockId == VoxelPalette.DIRT_ID || blockId == VoxelPalette.GRASS_ID) return 0.55f;
+        if (blockId == VoxelPalette.LEAVES_ID) return 0.32f;
+        return 0.70f;
+    }
+
+    private String labelForBlock(byte blockId) {
+        if (blockId == VoxelPalette.STONE_ID) return "Pedra";
+        if (blockId == VoxelPalette.WOOD_ID) return "Madeira";
+        if (blockId == VoxelPalette.DIRT_ID) return "Terra";
+        if (blockId == VoxelPalette.GRASS_ID) return "Relva";
+        if (blockId == VoxelPalette.LEAVES_ID) return "Folhas";
+        return "Bloco";
     }
 
     @Override
     protected void cleanup(Application app) {
+        if (ambientLight != null) { rootNode.removeLight(ambientLight); ambientLight = null; }
+        if (sunLight != null) { rootNode.removeLight(sunLight); sunLight = null; }
+        if (skyFillLight != null) { rootNode.removeLight(skyFillLight); skyFillLight = null; }
+        if (bounceLight != null) { rootNode.removeLight(bounceLight); bounceLight = null; }
+
+        if (visualEffects != null) {
+            visualEffects.cleanup();
+            visualEffects = null;
+        }
         if (worldNode != null) {
-            // Remove all physics controls under worldNode
             worldNode.depthFirstTraversal(spatial -> {
                 RigidBodyControl rbc = spatial.getControl(RigidBodyControl.class);
                 if (rbc != null) {

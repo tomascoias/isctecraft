@@ -16,11 +16,14 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
 
     private boolean forward, backward, left, right;
     private boolean sprint;
+    private boolean jumpHeld;
+    private boolean breakHeld;
     private volatile boolean jumpRequested;
     private volatile boolean breakRequested;
     private volatile boolean toggleShadingRequested;
     private volatile boolean respawnRequested;
     private volatile boolean interactRequested;
+    private volatile boolean consumeSoupRequested;
     private float mouseDX, mouseDY;
     private boolean mouseCaptured = true;
 
@@ -49,8 +52,11 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.addMapping("Respawn", new KeyTrigger(KeyInput.KEY_R));
         // Interact (E)
         im.addMapping("Interact", new KeyTrigger(KeyInput.KEY_E));
+        // Consume Mushroom Soup (H)
+        im.addMapping("ConsumeSoup", new KeyTrigger(KeyInput.KEY_H));
 
-        im.addListener(this, "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Jump", "Sprint", "ToggleMouse", "Break", "ToggleShading", "Respawn", "Interact");
+        im.addListener(this, "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Jump", "Sprint",
+                "ToggleMouse", "Break", "ToggleShading", "Respawn", "Interact", "ConsumeSoup");
         im.addListener(this, "MouseX+", "MouseX-", "MouseY+", "MouseY-");
     }
 
@@ -72,6 +78,7 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.deleteMapping("ToggleShading");
         im.deleteMapping("Respawn");
         im.deleteMapping("Interact");
+        im.deleteMapping("ConsumeSoup");
         im.removeListener(this);
     }
 
@@ -85,9 +92,6 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
 
     @Override
     public void onAction(String name, boolean isPressed, float tpf) {
-        if (isPressed) {
-            System.out.println("Input received: " + name + " (mouse captured: " + mouseCaptured + ")");
-        }
         switch (name) {
             case "MoveForward" -> forward = isPressed;
             case "MoveBackward" -> backward = isPressed;
@@ -95,12 +99,14 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
             case "MoveRight" -> right = isPressed;
             case "Sprint" -> sprint = isPressed;
             case "Jump" -> {
+                jumpHeld = isPressed;
                 if (isPressed) jumpRequested = true;
             }
             case "ToggleMouse" -> {
                 if (isPressed) setMouseCaptured(!mouseCaptured);
             }
             case "Break" -> {
+                breakHeld = isPressed && mouseCaptured;
                 if (isPressed && mouseCaptured) breakRequested = true;
             }
             case "ToggleShading" -> {
@@ -111,6 +117,9 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
             }
             case "Interact" -> {
                 if (isPressed && mouseCaptured) interactRequested = true;
+            }
+            case "ConsumeSoup" -> {
+                if (isPressed && mouseCaptured) consumeSoupRequested = true;
             }
         }
     }
@@ -134,6 +143,14 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
 
     public boolean isSprinting() {
         return sprint;
+    }
+
+    public boolean isJumpHeld() {
+        return jumpHeld;
+    }
+
+    public boolean isBreakHeld() {
+        return breakHeld;
     }
 
     public boolean consumeJumpRequested() {
@@ -166,6 +183,12 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         return r;
     }
 
+    public boolean consumeSoupRequested() {
+        boolean r = consumeSoupRequested;
+        consumeSoupRequested = false;
+        return r;
+    }
+
     public Vector2f consumeMouseDelta() {
         Vector2f d = new Vector2f(mouseDX, mouseDY);
         mouseDX = 0f;
@@ -177,9 +200,12 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         this.mouseCaptured = captured;
         var im = getApplication().getInputManager();
         im.setCursorVisible(!captured);
-        // Clear accumulated deltas when switching state
+        // Clear accumulated deltas and held actions when switching capture state
         mouseDX = 0f;
         mouseDY = 0f;
+        if (!captured) {
+            forward = backward = left = right = sprint = jumpHeld = breakHeld = false;
+        }
     }
 
     public boolean isMouseCaptured() {

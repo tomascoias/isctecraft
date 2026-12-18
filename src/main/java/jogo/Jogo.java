@@ -5,20 +5,29 @@ import com.jme3.bullet.BulletAppState;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.system.AppSettings;
 import com.jme3.math.ColorRGBA;
-import com.jme3.post.FilterPostProcessor;
+import jogo.appstate.FirstPersonArmAppState;
 import jogo.appstate.InputAppState;
+import jogo.appstate.NpcAppState;
 import jogo.appstate.PlayerAppState;
 import jogo.appstate.WorldAppState;
 import jogo.appstate.HudAppState;
 import jogo.appstate.RenderAppState;
 import jogo.appstate.InteractionAppState;
+import jogo.engine.BlockBreakListener;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 
+import jogo.gameobject.character.NPC;
+import jogo.gameobject.character.NpcFactory;
+import jogo.gameobject.character.NpcType;
 import jogo.gameobject.item.*;
+import jogo.inventory.BlockDrops;
 import jogo.inventory.Inventory;
+import jogo.inventory.ItemType;
 import com.jme3.math.Vector3f;
 import jogo.inventory.BlockCollector;
+import jogo.voxel.VoxelPalette;
+import jogo.voxel.VoxelWorld;
 
 import jogo.crafting.RecipeBook;
 import jogo.gameobject.GameObject;
@@ -43,7 +52,7 @@ public class Jogo extends SimpleApplication {
         boolean isMac = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("mac");
         app.setShowSettings(!isMac);
         AppSettings settings = new AppSettings(true);
-        settings.setTitle("Test");
+        settings.setTitle("IscteCraft");
         settings.setWidth(1280);
         settings.setHeight(720);
         settings.setGammaCorrection(true); // enable sRGB gamma-correct rendering
@@ -57,23 +66,29 @@ public class Jogo extends SimpleApplication {
     private Inventory playerInventory;
     private RecipeBook recipeBook;
     private CraftingScreen craftingScreen;
+    private PlayerAppState playerAppState;
+    private HudAppState hudAppState;
     private boolean objectsPlaced = false;
 
 
     @Override
     public void simpleInitApp() {
+        // Esconde o painel técnico grande de debug mas mantém o contador de FPS visível
+        setDisplayStatView(false);
+        setDisplayFps(true);
+
         // disable flyCam, we manage camera ourselves
         flyCam.setEnabled(false);
         inputManager.setCursorVisible(false);
-        viewPort.setBackgroundColor(new ColorRGBA(0.6f, 0.75f, 1f, 1f)); // sky-like
+        viewPort.setBackgroundColor(new ColorRGBA(0.60f, 0.78f, 1.0f, 1f)); // sky-like
 
         // Physics
         bulletAppState = new BulletAppState();
         stateManager.attach(bulletAppState);
-        bulletAppState.setDebugEnabled(false); // toggle off later
+        bulletAppState.setDebugEnabled(false);
         PhysicsSpace physicsSpace = bulletAppState.getPhysicsSpace();
 
-        // AppStates (order matters a bit: input -> world -> render -> interaction -> player)
+        // AppStates (order matters a bit: input -> world -> render -> interaction -> player -> arm)
         InputAppState input = new InputAppState();
         stateManager.attach(input);
 
@@ -84,40 +99,63 @@ public class Jogo extends SimpleApplication {
         registry = new GameRegistry();
         RenderIndex renderIndex = new RenderIndex();
         stateManager.attach(new RenderAppState(rootNode, assetManager, registry, renderIndex));
-        stateManager.attach(new InteractionAppState(rootNode, cam, input, renderIndex, world));
+        InteractionAppState interaction = new InteractionAppState(rootNode, cam, input, renderIndex, world);
+        stateManager.attach(interaction);
 
-        // Demo objects
+        // Demo objects & inventory
         playerInventory = new Inventory(6);
         recipeBook = RecipeBook.createDefault();
         CraftingMenuAppState craftingMenu = new CraftingMenuAppState(input);
         stateManager.attach(craftingMenu);
         craftingScreen = craftingMenu;
-        world.setBlockBreakListener(new BlockCollector(playerInventory));
 
-        PlayerAppState player = new PlayerAppState(rootNode, assetManager, cam, input, physicsSpace, world);
-        stateManager.attach(player);
+        playerAppState = new PlayerAppState(rootNode, assetManager, cam, input, physicsSpace, world);
+        playerAppState.setInventory(playerInventory);
+        playerAppState.getPlayer().setInventory(playerInventory);
+        interaction.setPlayerAppState(playerAppState);
+        stateManager.attach(playerAppState);
 
-        // Post-processing: SSAO for subtle contact shadows
-        try {
-            FilterPostProcessor fpp = new FilterPostProcessor(assetManager);
-            Class<?> ssaoCls = Class.forName("com.jme3.post.ssao.SSAOFilter");
-            Object ssao = ssaoCls.getConstructor(float.class, float.class, float.class, float.class)
-                    .newInstance(2.1f, 0.6f, 0.5f, 0.02f); // radius, intensity, scale, bias
-            // Add filter via reflection to avoid compile-time dependency
-            java.lang.reflect.Method addFilter = FilterPostProcessor.class.getMethod("addFilter", Class.forName("com.jme3.post.Filter"));
-            addFilter.invoke(fpp, ssao);
-            viewPort.addProcessor(fpp);
-        } catch (Exception e) {
-            System.out.println("SSAO not available (effects module missing?): " + e.getMessage());
-        }
+        // First-person arm + equipped 3D pickaxe attached after PlayerAppState
+        stateManager.attach(new FirstPersonArmAppState(rootNode, assetManager, cam, input, playerAppState));
 
-        // HUD (just a crosshair for now)
-        stateManager.attach(new HudAppState(guiNode, assetManager));
+        // HUD (crosshair, reactive health bar, hit check, mining bar, pickup toast, radar & mini-inventory)
+        hudAppState = new HudAppState(guiNode, assetManager, playerAppState.getPlayer());
+        hudAppState.setInventory(playerInventory);
+        hudAppState.setWorldAppState(world);
+        hudAppState.setRegistry(registry);
+        hudAppState.configureTargetPrompt(rootNode, cam, input, renderIndex);
+        playerAppState.setHudNotifier(hudAppState);
+        stateManager.attach(hudAppState);
+
+        // Decorador sobre BlockCollector (sem alterar o ficheiro da Pessoa 2) para dar feedback no HUD ao recolher blocos
+        final BlockBreakListener baseCollector = new BlockCollector(playerInventory);
+        world.setBlockBreakListener(new BlockBreakListener() {
+            @Override
+            public void onBlockBroken(byte blockId) {
+                ItemType drop = BlockDrops.dropFor(blockId);
+                int before = drop != null ? playerInventory.count(drop) : 0;
+                baseCollector.onBlockBroken(blockId);
+                if (drop != null) {
+                    int after = playerInventory.count(drop);
+                    if (after > before) {
+                        hudAppState.showPickup("+" + (after - before) + " " + drop.getDisplayName()
+                                + " (Total: " + after + ")", false);
+                    } else {
+                        hudAppState.showPickup("Inventário cheio! Sem espaço para " + drop.getDisplayName(), true);
+                    }
+                }
+            }
+        });
+
+        // NPC AI update loop + Queue-based enemy respawner
+        stateManager.attach(new NpcAppState(registry, playerAppState, world, hudAppState, playerInventory));
     }
+
     @Override
     public void simpleUpdate(float tpf) {
         if (!objectsPlaced && world.getVoxelWorld() != null) {
             placeObjects();
+            placeNpcs();
             objectsPlaced = true;
         }
     }
@@ -132,6 +170,13 @@ public class Jogo extends SimpleApplication {
         placeOnGround(new Sign("A mesa de crafting transforma madeira em ferramentas. Parte árvores!"), 6f);
     }
 
+    private void placeNpcs() {
+        placeNpcOnGround(NpcFactory.createNpc(NpcType.HEALER, playerAppState.getPlayer(), playerInventory), -3f, -6f);
+        placeNpcOnGround(NpcFactory.createNpc(NpcType.MERCHANT, playerAppState.getPlayer(), playerInventory), 3f, -6f);
+        placeNpcOnGround(NpcFactory.createNpc(NpcType.ZOMBIE, playerAppState.getPlayer(), playerInventory), -6f, -15f);
+        placeNpcOnGround(NpcFactory.createNpc(NpcType.SKELETON, playerAppState.getPlayer(), playerInventory), 7f, -18f);
+    }
+
     private void placeOnGround(GameObject object, float offsetX) {
         Vector3f spawn = world.getRecommendedSpawnPosition();
         float x = spawn.x + offsetX;
@@ -141,5 +186,38 @@ public class Jogo extends SimpleApplication {
         object.setPosition(x, groundY + 1.3f, z);   // pousado em cima do chão
         registry.add(object);
         System.out.println(object.getName() + " colocado em " + x + ", " + (groundY + 1.3f) + ", " + z);
+    }
+
+    private void placeNpcOnGround(NPC npc, float offsetX, float offsetZ) {
+        Vector3f spawn = world.getRecommendedSpawnPosition();
+        float x = spawn.x + offsetX;
+        float z = spawn.z + offsetZ;
+        VoxelWorld vw = world.getVoxelWorld();
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        int groundY = findTerrainGroundY(vw, bx, bz);
+        float y = (groundY >= 0 ? groundY + 1.0f : spawn.y);
+
+        npc.setPosition(x, y, z);
+        npc.setHudNotifier(hudAppState);
+        registry.add(npc);
+        System.out.println(npc.getName() + " colocado em " + x + ", " + y + ", " + z);
+    }
+
+    /**
+     * Procura o bloco de solo caminhável (ignorando folhas e troncos de árvores),
+     * garantindo que nenhum NPC nasce em cima de uma copa mesmo se a seed do terreno mudar.
+     */
+    private int findTerrainGroundY(VoxelWorld vw, int x, int z) {
+        int top = vw.getTopSolidY(x, z);
+        for (int y = top; y >= 0; y--) {
+            byte id = vw.getBlock(x, y, z);
+            if (id == VoxelPalette.GRASS_ID || id == VoxelPalette.DIRT_ID || id == VoxelPalette.STONE_ID) {
+                if (!vw.isBlockSolid(x, y + 1, z) && !vw.isBlockSolid(x, y + 2, z)) {
+                    return y;
+                }
+            }
+        }
+        return top;
     }
 }
