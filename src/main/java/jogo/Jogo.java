@@ -15,15 +15,13 @@ import jogo.appstate.InteractionAppState;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 
-import jogo.gameobject.item.Chest;
-import jogo.gameobject.item.Mushroom;
+import jogo.gameobject.item.*;
 import jogo.inventory.Inventory;
 import com.jme3.math.Vector3f;
 import jogo.inventory.BlockCollector;
 
 import jogo.crafting.RecipeBook;
 import jogo.gameobject.GameObject;
-import jogo.gameobject.item.CraftingTable;
 import jogo.appstate.CraftingMenuAppState;
 import jogo.engine.CraftingScreen;
 
@@ -127,7 +125,11 @@ public class Jogo extends SimpleApplication {
     private void placeObjects() {
         placeOnGround(new Chest(playerInventory), 0f);
         placeOnGround(new CraftingTable(recipeBook, playerInventory, craftingScreen), 2f);
-        placeOnGround(new Mushroom(playerInventory, registry), -2f);
+        for (int i = 0; i < 6; i++) {
+            placeOnGround(new Mushroom(playerInventory, registry), -2f - i);
+        }
+        placeOnGround(new Door(), 4f);
+        placeOnGround(new Sign("A mesa de crafting transforma madeira em ferramentas. Parte árvores!"), 6f);
     }
 
     private void placeOnGround(GameObject object, float offsetX) {
