@@ -82,6 +82,8 @@ public class RenderAppState extends BaseAppState {
                 if (obj instanceof NPC npc) {
                     s.setLocalRotation(new Quaternion().fromAngleAxis(npc.getFacingYaw(), Vector3f.UNIT_Y));
                     updateNpcHitFlash(npc);
+                } else if (obj instanceof Door door) {
+                    s.setLocalRotation(new Quaternion().fromAngleAxis(door.getYaw(), Vector3f.UNIT_Y));
                 }
             }
         }
@@ -221,7 +223,7 @@ public class RenderAppState extends BaseAppState {
             return itemNode;
         }
 
-        if (item instanceof CraftingTable) {
+        else if (item instanceof CraftingTable) {
             Geometry table = new Geometry("Crafting_Base", new Box(0.42f, 0.34f, 0.42f));
             table.setMaterial(colored(new ColorRGBA(0.72f, 0.50f, 0.25f, 1f)));
             itemNode.attachChild(table);
@@ -233,7 +235,7 @@ public class RenderAppState extends BaseAppState {
             return itemNode;
         }
 
-        if (item instanceof Mushroom) {
+        else if (item instanceof Mushroom) {
             Geometry stem = new Geometry("Mushroom_Stem", new Cylinder(10, 10, 0.10f, 0.26f, true));
             stem.rotate(FastMath.HALF_PI, 0f, 0f);
             stem.setLocalTranslation(0f, -0.14f, 0f);
@@ -247,20 +249,20 @@ public class RenderAppState extends BaseAppState {
             return itemNode;
         }
 
-        if (item instanceof Door) {
-            Geometry panel = new Geometry("Door_Panel", new Box(0.45f, 0.90f, 0.08f));
-            panel.setLocalTranslation(0f, 0.60f, 0f);
+       else  if (item instanceof Door) {
+            Geometry panel = new Geometry("Door_Panel", new Box(Door.WIDTH / 2f, Door.HEIGHT / 2f, Door.THICKNESS / 2f));
+            panel.setLocalTranslation(0f, Door.HEIGHT / 2f - 0.30f, 0f);
             panel.setMaterial(colored(new ColorRGBA(0.48f, 0.28f, 0.12f, 1f)));
             itemNode.attachChild(panel);
 
             Geometry handle = new Geometry("Door_Handle", new Box(0.06f, 0.06f, 0.12f));
-            handle.setLocalTranslation(0.28f, 0.55f, 0f);
+            handle.setLocalTranslation(Door.WIDTH / 2f - 0.17f, 0.55f, 0f);
             handle.setMaterial(colored(new ColorRGBA(0.92f, 0.78f, 0.22f, 1f)));
             itemNode.attachChild(handle);
             return itemNode;
         }
 
-        if (item instanceof Sign) {
+        else if (item instanceof Sign) {
             Geometry post = new Geometry("Sign_Post", new Box(0.07f, 0.35f, 0.07f));
             post.setLocalTranslation(0f, 0.05f, 0f);
             post.setMaterial(colored(new ColorRGBA(0.45f, 0.28f, 0.12f, 1f)));

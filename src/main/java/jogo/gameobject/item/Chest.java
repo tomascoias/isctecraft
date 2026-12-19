@@ -18,10 +18,10 @@ public class Chest extends Item {
     public void onInteract() {
         try {
             playerInventory.add(ItemType.STONE, 5);
-            System.out.println("Recebeste 5x "+ ItemType.STONE.getDisplayName()+"!");
+            notifyPlayer("Recebeste 5x "+ ItemType.STONE.getDisplayName()+"!");
             playerInventory.print();
         } catch (InventoryException e) {
-            System.out.println("Não consegui dar itens: " + e.getMessage());
+            notifyPlayer("Não consegui dar itens: " + e.getMessage());
         }
     }
 }

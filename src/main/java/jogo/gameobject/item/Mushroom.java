@@ -10,7 +10,7 @@ public class Mushroom extends Item{
     private final GameRegistry registry;
 
     public Mushroom(Inventory playerInventory, GameRegistry registry){
-        super("Mushrowm");
+        super("Mushroom");
         this.playerInventory = playerInventory;
         this.registry = registry;
     }
@@ -20,9 +20,9 @@ public class Mushroom extends Item{
         try {
             playerInventory.add(ItemType.MUSHROOM, 1);
             registry.remove(this);
-            System.out.println("Apanhaste 1x " + ItemType.MUSHROOM.getDisplayName());
+            notifyPlayer("Apanhaste 1x " + ItemType.MUSHROOM.getDisplayName());
         } catch (InventoryFullException e) {
-            System.out.println("Inventário cheio!");
+            notifyPlayer("Inventário cheio!");
         }
     }
 }

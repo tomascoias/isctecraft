@@ -5,7 +5,6 @@ public class Sign extends Item {
 
     private final String message;
 
-    /** @throws IllegalArgumentException se a mensagem for vazia */
     public Sign(String message) {
         super("Sign");
         if (message == null || message.isBlank()) {
@@ -20,6 +19,6 @@ public class Sign extends Item {
 
     @Override
     public void onInteract() {
-        System.out.println("Placa: " + message);
+        notifyPlayer("Placa: " + message);
     }
 }
