@@ -9,7 +9,6 @@ import jogo.framework.math.Vec3;
 public abstract class GameObject {
     protected final String name;
     protected Vec3 position = new Vec3();
-    private float yaw = 0f;   // rotação à volta do eixo vertical para a porta
 
     protected GameObject(String name) {
         this.name = name;
@@ -29,13 +28,5 @@ public abstract class GameObject {
 
     public void setPosition(float x, float y, float z) {
         this.position.set(x, y, z);
-    }
-
-    public float getYaw() {
-        return yaw;
-    }
-
-    public void setYaw(float degrees) {
-        this.yaw = degrees;
     }
 }
