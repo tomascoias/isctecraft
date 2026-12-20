@@ -184,6 +184,9 @@ public class Jogo extends SimpleApplication {
         int groundY = world.getVoxelWorld().getTopSolidY((int) x, (int) z);
 
         object.setPosition(x, groundY + 1.3f, z);   // pousado em cima do chão
+        if (object instanceof Item item) {
+            item.setHudNotifier(hudAppState);       // os itens dão feedback no HUD
+        }
         registry.add(object);
         System.out.println(object.getName() + " colocado em " + x + ", " + (groundY + 1.3f) + ", " + z);
     }
