@@ -24,6 +24,9 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     private volatile boolean respawnRequested;
     private volatile boolean interactRequested;
     private volatile boolean consumeSoupRequested;
+    private volatile boolean saveRequested;
+    private volatile boolean loadRequested;
+    private volatile boolean highscoreRequested;
     private float mouseDX, mouseDY;
     private boolean mouseCaptured = true;
 
@@ -54,9 +57,13 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.addMapping("Interact", new KeyTrigger(KeyInput.KEY_E));
         // Consume Mushroom Soup (H)
         im.addMapping("ConsumeSoup", new KeyTrigger(KeyInput.KEY_H));
-
+        // Acrescenta "QuickSave", "QuickLoad", "Highscore"
+        im.addMapping("QuickSave", new KeyTrigger(KeyInput.KEY_F5));
+        im.addMapping("QuickLoad", new KeyTrigger(KeyInput.KEY_F9));
+        im.addMapping("Highscore", new KeyTrigger(KeyInput.KEY_K));
         im.addListener(this, "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Jump", "Sprint",
-                "ToggleMouse", "Break", "ToggleShading", "Respawn", "Interact", "ConsumeSoup");
+                "ToggleMouse", "Break", "ToggleShading", "Respawn", "Interact", "ConsumeSoup",
+                "QuickSave", "QuickLoad", "Highscore");
         im.addListener(this, "MouseX+", "MouseX-", "MouseY+", "MouseY-");
     }
 
@@ -79,6 +86,9 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.deleteMapping("Respawn");
         im.deleteMapping("Interact");
         im.deleteMapping("ConsumeSoup");
+        im.deleteMapping("QuickSave");
+        im.deleteMapping("QuickLoad");
+        im.deleteMapping("Highscore");
         im.removeListener(this);
     }
 
@@ -120,6 +130,15 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
             }
             case "ConsumeSoup" -> {
                 if (isPressed && mouseCaptured) consumeSoupRequested = true;
+            }
+            case "QuickSave" -> {
+                if (isPressed) saveRequested = true;
+            }
+            case "QuickLoad" -> {
+                if (isPressed) loadRequested = true;
+            }
+            case "Highscore" -> {
+                if (isPressed) highscoreRequested = true;
             }
         }
     }
@@ -186,6 +205,24 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     public boolean consumeSoupRequested() {
         boolean r = consumeSoupRequested;
         consumeSoupRequested = false;
+        return r;
+    }
+
+    public boolean consumeSaveRequested() {
+        boolean r = saveRequested;
+        saveRequested = false;
+        return r;
+    }
+
+    public boolean consumeLoadRequested() {
+        boolean r = loadRequested;
+        loadRequested = false;
+        return r;
+    }
+
+    public boolean consumeHighscoreRequested() {
+        boolean r = highscoreRequested;
+        highscoreRequested = false;
         return r;
     }
 

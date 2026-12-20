@@ -5,6 +5,7 @@ import com.jme3.bullet.BulletAppState;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.system.AppSettings;
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector3f;
 import jogo.appstate.FirstPersonArmAppState;
 import jogo.appstate.InputAppState;
 import jogo.appstate.NpcAppState;
@@ -16,18 +17,26 @@ import jogo.appstate.InteractionAppState;
 import jogo.engine.BlockBreakListener;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
+import jogo.framework.math.Vec3;
 import jogo.voxel.generation.Biome;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import jogo.gameobject.character.NPC;
 import jogo.gameobject.character.NpcFactory;
 import jogo.gameobject.character.NpcType;
+import jogo.gameobject.character.Player;
 import jogo.gameobject.item.*;
 import jogo.inventory.BlockDrops;
 import jogo.inventory.Inventory;
 import jogo.inventory.ItemType;
-import com.jme3.math.Vector3f;
 import jogo.inventory.BlockCollector;
+import jogo.persistence.HighscoreEntry;
+import jogo.persistence.HighscoreManager;
+import jogo.persistence.PersistenceException;
+import jogo.persistence.SaveGameData;
+import jogo.persistence.SaveGameManager;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
@@ -70,8 +79,11 @@ public class Jogo extends SimpleApplication {
     private CraftingScreen craftingScreen;
     private PlayerAppState playerAppState;
     private HudAppState hudAppState;
+    private InputAppState input;
     private boolean objectsPlaced = false;
 
+    private SaveGameManager saveGameManager = new SaveGameManager("saves");
+    private HighscoreManager highscoreManager = new HighscoreManager("saves/highscores.txt", 10);
 
     @Override
     public void simpleInitApp() {
@@ -91,7 +103,7 @@ public class Jogo extends SimpleApplication {
         PhysicsSpace physicsSpace = bulletAppState.getPhysicsSpace();
 
         // AppStates (order matters a bit: input -> world -> render -> interaction -> player -> arm)
-        InputAppState input = new InputAppState();
+        input = new InputAppState();
         stateManager.attach(input);
 
         world = new WorldAppState(rootNode, assetManager, physicsSpace, cam, input);
@@ -129,6 +141,13 @@ public class Jogo extends SimpleApplication {
         playerAppState.setHudNotifier(hudAppState);
         stateManager.attach(hudAppState);
 
+        // Carrega tabela de highscores existente (se houver)
+        try {
+            highscoreManager.load();
+        } catch (PersistenceException e) {
+            hudAppState.showMessage("Aviso highscores: " + e.getMessage());
+        }
+
         // Decorador sobre BlockCollector (sem alterar o ficheiro da Pessoa 2) para dar feedback no HUD ao recolher blocos
         final BlockBreakListener baseCollector = new BlockCollector(playerInventory);
         world.setBlockBreakListener(new BlockBreakListener() {
@@ -161,7 +180,107 @@ public class Jogo extends SimpleApplication {
             placeNpcs();
             objectsPlaced = true;
         }
+
+        if (input != null && input.consumeSaveRequested()) {
+            saveCurrentGame("slot1");
+        }
+        if (input != null && input.consumeLoadRequested()) {
+            loadSavedGame("slot1");
+        }
+        if (input != null && input.consumeHighscoreRequested()) {
+            registerAndShowHighscores();
+        }
     }
+
+    private void saveCurrentGame(String slotName) {
+        try {
+            SaveGameData data = new SaveGameData();
+            data.setSeed(12345L);
+
+            Player player = playerAppState.getPlayer();
+            data.setPlayerHealth(player.getHealth());
+            data.setEnemiesDefeated(player.getEnemiesDefeated());
+
+            Vec3 pos = player.getPosition();
+            if (pos != null) {
+                data.setPlayerX(pos.x);
+                data.setPlayerY(pos.y);
+                data.setPlayerZ(pos.z);
+            }
+
+            for (ItemType type : ItemType.values()) {
+                int qty = playerInventory.count(type);
+                if (qty > 0) {
+                    data.putInventoryItem(type.name(), qty);
+                }
+            }
+
+            saveGameManager.saveGame(slotName, data);
+            hudAppState.showMessage("Jogo guardado em " + slotName + " (F9 para carregar).");
+        } catch (PersistenceException e) {
+            hudAppState.showMessage("Erro ao guardar: " + e.getMessage());
+        }
+    }
+
+    private void loadSavedGame(String slotName) {
+        try {
+            SaveGameData data = saveGameManager.loadGame(slotName);
+
+            Player player = playerAppState.getPlayer();
+            if (data.getPlayerHealth() > 0) {
+                player.setHealth(data.getPlayerHealth());
+            }
+            player.setPosition(data.getPlayerX(), data.getPlayerY(), data.getPlayerZ());
+
+            VoxelWorld vw = world.getVoxelWorld();
+            if (vw != null) {
+                for (Map.Entry<String, Integer> entry : data.getBlockChanges().entrySet()) {
+                    String[] c = entry.getKey().split(",");
+                    if (c.length == 3) {
+                        int bx = Integer.parseInt(c[0]);
+                        int by = Integer.parseInt(c[1]);
+                        int bz = Integer.parseInt(c[2]);
+                        vw.setBlock(bx, by, bz, entry.getValue().byteValue());
+                    }
+                }
+                vw.rebuildDirtyChunks(bulletAppState.getPhysicsSpace());
+            }
+
+            for (Map.Entry<String, Integer> entry : data.getInventoryItems().entrySet()) {
+                try {
+                    ItemType type = ItemType.valueOf(entry.getKey());
+                    int current = playerInventory.count(type);
+                    int diff = entry.getValue() - current;
+                    if (diff > 0) {
+                        playerInventory.add(type, diff);
+                    }
+                } catch (IllegalArgumentException | jogo.exceptions.GameExceptions.InventoryFullException ex) {
+                    hudAppState.showMessage("Aviso ao repor item: " + entry.getKey());
+                }
+            }
+
+            hudAppState.showMessage("Save carregado de " + slotName + ".");
+        } catch (PersistenceException e) {
+            hudAppState.showMessage("Erro ao carregar: " + e.getMessage());
+        }
+    }
+
+    private void registerAndShowHighscores() {
+        try {
+            Player player = playerAppState.getPlayer();
+            int kills = player.getEnemiesDefeated();
+            int score = kills * 100 + player.getHealth();
+            highscoreManager.addEntry(new HighscoreEntry("Jogador", score, 0, kills));
+
+            List<HighscoreEntry> top = highscoreManager.getTopEntries();
+            if (!top.isEmpty()) {
+                hudAppState.showMessage("Top 1: " + top.get(0).toString());
+            }
+        } catch (PersistenceException e) {
+            hudAppState.showMessage("Erro nos highscores: " + e.getMessage());
+        }
+    }
+
     private void placeObjects() {
         placeOnGround(new Chest(playerInventory), 0f);
         placeOnGround(new CraftingTable(recipeBook, playerInventory, craftingScreen), 2f);
@@ -171,55 +290,37 @@ public class Jogo extends SimpleApplication {
         placeOnGround(new Door(), 4f);
         placeOnGround(new Sign("A mesa de crafting transforma madeira em ferramentas. Parte árvores!"), 6f);
     }
+
     /**
      * Gera mushrooms nas regiões de floresta.
      */
     private void generateNaturalMushrooms() {
-
         VoxelWorld vw = world.getVoxelWorld();
-
         Random random = new Random(12345L + 98765L);
 
         for (int x = 5; x < 315; x += 12) {
             for (int z = 5; z < 315; z += 12) {
-
                 int mushroomX = x + random.nextInt(5);
                 int mushroomZ = z + random.nextInt(5);
 
-                // Só gerar mushrooms nas florestas.
                 if (vw.getBiomeAt(mushroomX, mushroomZ) != Biome.FOREST) {
                     continue;
                 }
 
-                // Probabilidade de aparecer um mushroom.
                 if (random.nextDouble() < 0.20) {
-
-                    int groundY = findTerrainGroundY(
-                            vw,
-                            mushroomX,
-                            mushroomZ
-                    );
-
+                    int groundY = findTerrainGroundY(vw, mushroomX, mushroomZ);
                     if (groundY < 0) {
                         continue;
                     }
 
                     Mushroom mushroom = new Mushroom(playerInventory, registry);
-
-                    mushroom.setPosition(
-                            mushroomX + 0.5f,
-                            groundY + 1.3f,
-                            mushroomZ + 0.5f
-                    );
-
+                    mushroom.setPosition(mushroomX + 0.5f, groundY + 1.3f, mushroomZ + 0.5f);
                     mushroom.setHudNotifier(hudAppState);
-
                     registry.add(mushroom);
                 }
             }
         }
     }
-
 
     private void placeNpcs() {
         placeNpcOnGround(NpcFactory.createNpc(NpcType.HEALER, playerAppState.getPlayer(), playerInventory), -3f, -6f);
