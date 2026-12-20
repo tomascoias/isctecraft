@@ -4,6 +4,7 @@ public enum Biome {
 
     PLAINS,
     FOREST,
-    MOUNTAINS
+    MOUNTAINS,
+    DESERT
 
 }

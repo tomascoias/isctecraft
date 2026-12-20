@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 
+
 public class VoxelWorld {
     private final AssetManager assetManager;
     private final int sizeX, sizeY, sizeZ;
@@ -131,18 +132,29 @@ public class VoxelWorld {
 
                 // Calcular a altura do terreno nesta posição
                 int terrainHeight = getTerrainHeight(x, z);
+                Biome biome = biomeGenerator.getBiome(x, z);
 
                 // Gerar pedra nas camadas inferiores
                 for (int y = 0; y < terrainHeight - 2; y++) {
                     setBlock(x, y, z, VoxelPalette.STONE_ID);
                 }
-
-                // Gerar terra nas duas camadas superiores
-                for (int y = terrainHeight - 2; y < terrainHeight - 1; y++) {
-                    setBlock(x, y, z, VoxelPalette.DIRT_ID);
-                }
                 //Relva por cima da terra
-                setBlock(x, terrainHeight - 1, z, VoxelPalette.GRASS_ID);
+                if (biome == Biome.DESERT) {
+
+                    // Duas camadas de areia
+                    for (int y = terrainHeight - 2; y <= terrainHeight; y++) {
+                        setBlock(x, y, z, VoxelPalette.SAND_ID);
+                    }
+
+                } else {
+
+                    // Terra por baixo da relva
+                    setBlock(x, terrainHeight - 1, z, VoxelPalette.DIRT_ID);
+
+                    // Relva à superfície
+                    setBlock(x, terrainHeight, z, VoxelPalette.GRASS_ID);
+
+                }
             }
         }
 
@@ -183,6 +195,11 @@ public class VoxelWorld {
                 variation *= 2.5;
                 baseHeight += 7;
                 break;
+
+            case DESERT:
+                variation *= 0.35;
+                baseHeight = groundHeight;
+                break;
         }
 
         int height = baseHeight + (int) Math.round(variation);
@@ -219,6 +236,10 @@ public class VoxelWorld {
 
                     case MOUNTAINS:
                         treeChance = 0.05;
+                        break;
+
+                    case DESERT:
+                        treeChance = 0.0;
                         break;
                 }
 

@@ -38,6 +38,11 @@ public class BiomeGenerator {
         // Interpolar verticalmente.
         double noise = lerp(top, bottom, localZ);
 
+        // Região desértica no extremo norte do mundo
+        if (z >= 580) {
+            return Biome.DESERT;
+
+        }
         // Converter o valor obtido num bioma.
         if (noise > 0.30) {
             return Biome.FOREST;
@@ -45,6 +50,10 @@ public class BiomeGenerator {
 
         if (noise < -0.25) {
             return Biome.MOUNTAINS;
+        }
+
+        if (noise >= -0.25 && noise <= 0.30) {
+            return Biome.DESERT;
         }
 
         return Biome.PLAINS;

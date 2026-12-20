@@ -70,7 +70,7 @@ public class WorldAppState extends BaseAppState {
 
         setupGlobalLights();
 
-        voxelWorld = new VoxelWorld(assetManager, 320, 32, 320);
+        voxelWorld = new VoxelWorld(assetManager, 860, 32, 860);
         voxelWorld.generateLayers();
         voxelWorld.buildMeshes();
         voxelWorld.clearAllDirtyFlags();
