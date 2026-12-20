@@ -146,9 +146,8 @@ public class VoxelWorld {
             }
         }
 
-        // Gerar árvores / MUshrooms depois de construir o terreno
+        // Gerar árvores depois de construir o terreno
         generateTrees();
-        generateMushrooms();
     }
 
     /**
@@ -528,5 +527,11 @@ public class VoxelWorld {
             this.y = (int) vec3f.y;
             this.z = (int) vec3f.z;
         }
+    }
+    /**
+     * Devolve o bioma numa determinada coordenada.
+     */
+    public Biome getBiomeAt(int x, int z) {
+        return biomeGenerator.getBiome(x, z);
     }
 }

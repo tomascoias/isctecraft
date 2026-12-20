@@ -16,6 +16,8 @@ import jogo.appstate.InteractionAppState;
 import jogo.engine.BlockBreakListener;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
+import jogo.voxel.generation.Biome;
+import java.util.Random;
 
 import jogo.gameobject.character.NPC;
 import jogo.gameobject.character.NpcFactory;
@@ -155,11 +157,11 @@ public class Jogo extends SimpleApplication {
     public void simpleUpdate(float tpf) {
         if (!objectsPlaced && world.getVoxelWorld() != null) {
             placeObjects();
+            generateNaturalMushrooms();
             placeNpcs();
             objectsPlaced = true;
         }
     }
-
     private void placeObjects() {
         placeOnGround(new Chest(playerInventory), 0f);
         placeOnGround(new CraftingTable(recipeBook, playerInventory, craftingScreen), 2f);
@@ -169,6 +171,55 @@ public class Jogo extends SimpleApplication {
         placeOnGround(new Door(), 4f);
         placeOnGround(new Sign("A mesa de crafting transforma madeira em ferramentas. Parte árvores!"), 6f);
     }
+    /**
+     * Gera mushrooms nas regiões de floresta.
+     */
+    private void generateNaturalMushrooms() {
+
+        VoxelWorld vw = world.getVoxelWorld();
+
+        Random random = new Random(12345L + 98765L);
+
+        for (int x = 5; x < 315; x += 12) {
+            for (int z = 5; z < 315; z += 12) {
+
+                int mushroomX = x + random.nextInt(5);
+                int mushroomZ = z + random.nextInt(5);
+
+                // Só gerar mushrooms nas florestas.
+                if (vw.getBiomeAt(mushroomX, mushroomZ) != Biome.FOREST) {
+                    continue;
+                }
+
+                // Probabilidade de aparecer um mushroom.
+                if (random.nextDouble() < 0.20) {
+
+                    int groundY = findTerrainGroundY(
+                            vw,
+                            mushroomX,
+                            mushroomZ
+                    );
+
+                    if (groundY < 0) {
+                        continue;
+                    }
+
+                    Mushroom mushroom = new Mushroom(playerInventory, registry);
+
+                    mushroom.setPosition(
+                            mushroomX + 0.5f,
+                            groundY + 1.3f,
+                            mushroomZ + 0.5f
+                    );
+
+                    mushroom.setHudNotifier(hudAppState);
+
+                    registry.add(mushroom);
+                }
+            }
+        }
+    }
+
 
     private void placeNpcs() {
         placeNpcOnGround(NpcFactory.createNpc(NpcType.HEALER, playerAppState.getPlayer(), playerInventory), -3f, -6f);
