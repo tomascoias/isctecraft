@@ -266,42 +266,6 @@ public class VoxelWorld {
             }
         }
     }
-    /**
-     * Gera mushrooms nas regiões de floresta.
-     */
-    private void generateMushrooms() {
-
-        Random random = new Random(worldSeed + 98765L);
-
-        for (int x = 2; x < sizeX - 2; x += 5) {
-            for (int z = 2; z < sizeZ - 2; z += 5) {
-
-                int mushroomX = x + random.nextInt(3);
-                int mushroomZ = z + random.nextInt(3);
-
-                // Mushrooms apenas nas florestas.
-                Biome biome = biomeGenerator.getBiome(mushroomX, mushroomZ);
-
-                if (biome != Biome.FOREST) {
-                    continue;
-                }
-
-                // Probabilidade de aparecer um mushroom.
-                if (random.nextDouble() < 0.20) {
-
-                    int terrainHeight = getTerrainHeight(mushroomX, mushroomZ);
-
-                    setBlock(
-                            mushroomX,
-                            terrainHeight,
-                            mushroomZ,
-                            VoxelPalette.MUSHROOM_ID
-                    );
-                }
-            }
-        }
-    }
-
 
     public int getTopSolidY(int x, int z) {
         if (x < 0 || z < 0 || x >= sizeX || z >= sizeZ) return -1;
