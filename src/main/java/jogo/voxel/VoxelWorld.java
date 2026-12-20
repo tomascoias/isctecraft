@@ -10,8 +10,10 @@ import com.jme3.renderer.Camera;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.texture.Texture2D;
-import jogo.util.ProcTextures;
 
+import jogo.util.ProcTextures;
+import jogo.voxel.generation.Biome;
+import jogo.voxel.generation.BiomeGenerator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +35,7 @@ public class VoxelWorld {
     private int groundHeight = 8; // baseline Y level
     // Seed que determina a geração do mundo
     private final long worldSeed = 12345L;
+    private final BiomeGenerator biomeGenerator;
 
     // Parâmetros da geração do terreno
     private final double hillFrequency = 0.035;
@@ -50,6 +53,7 @@ public class VoxelWorld {
         this.sizeY = sizeY;
         this.sizeZ = sizeZ;
         this.palette = VoxelPalette.defaultPalette();
+        this.biomeGenerator = new BiomeGenerator(worldSeed);
         // Remove old vox array
         // this.vox = new byte[sizeX][sizeY][sizeZ];
         this.chunkCountX = (int)Math.ceil(sizeX / (float)chunkSize);
@@ -142,8 +146,9 @@ public class VoxelWorld {
             }
         }
 
-        // Gerar árvores depois de construir o terreno
+        // Gerar árvores / MUshrooms depois de construir o terreno
         generateTrees();
+        generateMushrooms();
     }
 
     /**
@@ -151,6 +156,8 @@ public class VoxelWorld {
      * Os valores dependem da posição e da seed.
      */
     private int getTerrainHeight(int x, int z) {
+
+        Biome biome = biomeGenerator.getBiome(x, z);
 
         double offsetX = (worldSeed % 10000) * 0.001;
         double offsetZ = ((worldSeed / 10000) % 10000) * 0.001;
@@ -160,28 +167,63 @@ public class VoxelWorld {
                         + Math.cos((z + offsetZ) * hillFrequency) * hillAmplitude
                         + Math.sin((x + z + offsetX + offsetZ) * 0.018);
 
-        int height = groundHeight + (int) Math.round(variation);
+        int baseHeight = groundHeight;
 
-        // Garantir espaço para árvores e para o jogador
+        switch (biome) {
+
+            case PLAINS:
+                variation *= 0.4;
+                break;
+
+            case FOREST:
+                variation *= 0.8;
+                baseHeight += 2;
+                break;
+
+            case MOUNTAINS:
+                variation *= 2.5;
+                baseHeight += 7;
+                break;
+        }
+
+        int height = baseHeight + (int) Math.round(variation);
+
         return Math.max(4, Math.min(sizeY - 7, height));
     }
 
     /**
-     * Distribui árvores pelo mundo de forma determinística.
+     * Distribui árvores por bioma com diferentes probabilidades.
      */
     private void generateTrees() {
 
         Random random = new Random(worldSeed);
 
-        // Criar uma grelha de possíveis posições para árvores
         for (int x = 4; x < sizeX - 4; x += 18) {
             for (int z = 4; z < sizeZ - 4; z += 18) {
 
-                // Nem todas as posições recebem uma árvore
-                if (random.nextFloat() < 0.30f) {
+                int treeX = x + random.nextInt(5);
+                int treeZ = z + random.nextInt(5);
 
-                    int treeX = x + random.nextInt(5);
-                    int treeZ = z + random.nextInt(5);
+                Biome biome = biomeGenerator.getBiome(treeX, treeZ);
+
+                double treeChance = 0.0;
+
+                switch (biome) {
+
+                    case PLAINS:
+                        treeChance = 0.08;
+                        break;
+
+                    case FOREST:
+                        treeChance = 0.65;
+                        break;
+
+                    case MOUNTAINS:
+                        treeChance = 0.05;
+                        break;
+                }
+
+                if (random.nextDouble() < treeChance) {
 
                     int terrainHeight = getTerrainHeight(treeX, treeZ);
 
@@ -190,7 +232,6 @@ public class VoxelWorld {
             }
         }
     }
-
     /**
      * Constrói uma árvore através de blocos de madeira e folhas.
      */
@@ -226,6 +267,42 @@ public class VoxelWorld {
             }
         }
     }
+    /**
+     * Gera mushrooms nas regiões de floresta.
+     */
+    private void generateMushrooms() {
+
+        Random random = new Random(worldSeed + 98765L);
+
+        for (int x = 2; x < sizeX - 2; x += 5) {
+            for (int z = 2; z < sizeZ - 2; z += 5) {
+
+                int mushroomX = x + random.nextInt(3);
+                int mushroomZ = z + random.nextInt(3);
+
+                // Mushrooms apenas nas florestas.
+                Biome biome = biomeGenerator.getBiome(mushroomX, mushroomZ);
+
+                if (biome != Biome.FOREST) {
+                    continue;
+                }
+
+                // Probabilidade de aparecer um mushroom.
+                if (random.nextDouble() < 0.20) {
+
+                    int terrainHeight = getTerrainHeight(mushroomX, mushroomZ);
+
+                    setBlock(
+                            mushroomX,
+                            terrainHeight,
+                            mushroomZ,
+                            VoxelPalette.MUSHROOM_ID
+                    );
+                }
+            }
+        }
+    }
+
 
     public int getTopSolidY(int x, int z) {
         if (x < 0 || z < 0 || x >= sizeX || z >= sizeZ) return -1;
