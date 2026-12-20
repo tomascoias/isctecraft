@@ -4,6 +4,7 @@ public enum ItemType {
     DIRT("Terra"),
     STONE("Pedra"),
     WOOD("Madeira"),
+    SAND("Areia"),
     PLANKS("Tábuas"),
     STICK("Paus"),
     WOODEN_PICKAXE("Picareta de Madeira"),

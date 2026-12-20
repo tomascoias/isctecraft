@@ -13,6 +13,7 @@ public final class BlockDrops {
         DROPS.put(VoxelPalette.GRASS_ID, ItemType.DIRT);
         DROPS.put(VoxelPalette.WOOD_ID, ItemType.WOOD);
         DROPS.put(VoxelPalette.STONE_ID, ItemType.STONE);
+        DROPS.put(VoxelPalette.SAND_ID, ItemType.SAND);
     }
 
     private BlockDrops(){}

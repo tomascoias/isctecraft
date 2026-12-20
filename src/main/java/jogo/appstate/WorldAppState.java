@@ -214,6 +214,7 @@ public class WorldAppState extends BaseAppState {
         if (blockId == VoxelPalette.WOOD_ID) return 1.10f;
         if (blockId == VoxelPalette.DIRT_ID || blockId == VoxelPalette.GRASS_ID) return 0.55f;
         if (blockId == VoxelPalette.LEAVES_ID) return 0.32f;
+        if (blockId == VoxelPalette.SAND_ID) return 0.55f;
         return 0.70f;
     }
 
@@ -223,6 +224,7 @@ public class WorldAppState extends BaseAppState {
         if (blockId == VoxelPalette.DIRT_ID) return "Terra";
         if (blockId == VoxelPalette.GRASS_ID) return "Relva";
         if (blockId == VoxelPalette.LEAVES_ID) return "Folhas";
+        if (blockId == VoxelPalette.SAND_ID) return "Areia";
         return "Bloco";
     }
 
