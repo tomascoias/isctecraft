@@ -168,7 +168,8 @@ public class VoxelWorld {
      */
     private int getTerrainHeight(int x, int z) {
 
-        Biome biome = biomeGenerator.getBiome(x, z);
+        // Calcular a altura natural, sem considerar o deserto.
+        Biome naturalBiome = biomeGenerator.getNaturalBiome(x, z);
 
         double offsetX = (worldSeed % 10000) * 0.001;
         double offsetZ = ((worldSeed / 10000) % 10000) * 0.001;
@@ -180,7 +181,7 @@ public class VoxelWorld {
 
         int baseHeight = groundHeight;
 
-        switch (biome) {
+        switch (naturalBiome) {
 
             case PLAINS:
                 variation *= 0.4;
@@ -190,25 +191,42 @@ public class VoxelWorld {
                 variation *= 0.8;
                 baseHeight += 2;
                 break;
-
-            case MOUNTAINS:
-                variation *= 2.5;
-                baseHeight += 7;
-                break;
-
-            case DESERT:
-                variation *= 0.35;
-                baseHeight = groundHeight;
-                break;
         }
 
-        int height = baseHeight + (int) Math.round(variation);
+        int normalHeight = baseHeight + (int) Math.round(variation);
 
-        return Math.max(4, Math.min(sizeY - 7, height));
+        // Criar dunas suaves.
+        double duneVariation =
+                Math.sin(x * 0.025) * 1.2
+                        + Math.cos(z * 0.025) * 1.2;
+
+        int desertHeight =
+                groundHeight + (int) Math.round(duneVariation);
+
+        // Transição entre terreno natural e deserto.
+        if (z >= 540 && z < 620) {
+
+            double transition = (z - 540.0) / 80.0;
+
+            transition = transition * transition * (3 - 2 * transition);
+
+            double blendedHeight =
+                    normalHeight * (1.0 - transition)
+                            + desertHeight * transition;
+
+            return (int) Math.round(blendedHeight);
+        }
+
+        // Interior do deserto.
+        if (z >= 620) {
+            return desertHeight;
+        }
+
+        return Math.max(4, Math.min(sizeY - 7, normalHeight));
     }
 
     /**
-     * Distribui árvores por bioma com diferentes probabilidades.
+     * Distribui árvores pelo bioma com diferentes probabilidades.
      */
     private void generateTrees() {
 
@@ -232,10 +250,6 @@ public class VoxelWorld {
 
                     case FOREST:
                         treeChance = 0.65;
-                        break;
-
-                    case MOUNTAINS:
-                        treeChance = 0.05;
                         break;
 
                     case DESERT:

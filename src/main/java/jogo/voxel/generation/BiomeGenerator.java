@@ -13,49 +13,38 @@ public class BiomeGenerator {
 
     public Biome getBiome(int x, int z) {
 
-        // Encontrar a célula da grelha onde está a coordenada.
+        // Deserto no extremo do mundo
+        if (z >= 580) {
+            return Biome.DESERT;
+        }
+
+        return getNaturalBiome(x, z);
+    }
+
+    public Biome getNaturalBiome(int x, int z) {
+
         int gridX = Math.floorDiv(x, BIOME_SCALE);
         int gridZ = Math.floorDiv(z, BIOME_SCALE);
 
-        // Calcular a posição dentro dessa célula.
         double localX = (double) Math.floorMod(x, BIOME_SCALE) / BIOME_SCALE;
         double localZ = (double) Math.floorMod(z, BIOME_SCALE) / BIOME_SCALE;
 
-        // Suavizar a transição entre os pontos.
         localX = smoothStep(localX);
         localZ = smoothStep(localZ);
 
-        // Obter os valores dos quatro cantos da célula.
         double topLeft = getNoise(gridX, gridZ);
         double topRight = getNoise(gridX + 1, gridZ);
         double bottomLeft = getNoise(gridX, gridZ + 1);
         double bottomRight = getNoise(gridX + 1, gridZ + 1);
 
-        // Interpolar horizontalmente.
         double top = lerp(topLeft, topRight, localX);
         double bottom = lerp(bottomLeft, bottomRight, localX);
 
-        // Interpolar verticalmente.
         double noise = lerp(top, bottom, localZ);
 
-        // Região desértica no extremo norte do mundo
-        if (z >= 580) {
-            return Biome.DESERT;
-
-        }
-        // Converter o valor obtido num bioma.
         if (noise > 0.30) {
             return Biome.FOREST;
         }
-
-        if (noise < -0.25) {
-            return Biome.MOUNTAINS;
-        }
-
-        if (noise >= -0.25 && noise <= 0.30) {
-            return Biome.DESERT;
-        }
-
         return Biome.PLAINS;
     }
 
