@@ -304,7 +304,7 @@ public class Jogo extends SimpleApplication {
         placeAt(new Chest(playerInventory, ItemType.STONE, 5), x0 + 1.5f, y, backZ);
         placeAt(new CraftingTable(recipeBook, playerInventory, craftingScreen), x0 + 3.5f, y, backZ);
         placeAt(new Chest(playerInventory, ItemType.MUSHROOM, 3), x0 + 5.5f, y, backZ);
-        
+
         placeAt(new Door(), HouseBuilder.doorX(x0) + 0.5f, y, z0 + HouseBuilder.DEPTH - 0.5f);
 
         float signX = x0 + 5.5f;
