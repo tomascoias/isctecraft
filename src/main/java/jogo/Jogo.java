@@ -288,9 +288,6 @@ public class Jogo extends SimpleApplication {
     }
 
     private void placeObjects() {
-        for (int i = 0; i < 6; i++) {
-            placeOnGround(new Mushroom(playerInventory, registry), -2f - i);
-        }
         placeHouse();
     }
 
