@@ -42,6 +42,14 @@ public class VoxelWorld {
     private final double hillFrequency = 0.035;
     private final double hillAmplitude = 2.0;
 
+    //Dimensoes do mapa
+    public int getSizeX() {
+        return sizeX;
+    }
+
+    public int getSizeZ() {
+        return sizeZ;
+    }
 
     // Chunked world data
     private final int chunkSize = Chunk.SIZE;
@@ -281,7 +289,7 @@ public class VoxelWorld {
                 }
 
                 // Probabilidade de 7% por posição candidata.
-                if (random.nextDouble() < 0.07) {
+                if (random.nextDouble() < 0.04) {
 
                     int groundY = getTerrainHeight(cactusX, cactusZ);
 

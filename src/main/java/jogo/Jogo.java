@@ -78,6 +78,12 @@ public class Jogo extends SimpleApplication {
     private PlayerAppState playerAppState;
     private HudAppState hudAppState;
     private InputAppState input;
+    private static final long MUSHROOM_RANDOM_SEED = 98765L;
+
+    private static final int MUSHROOM_GRID_STEP = 16;
+
+    private static final double MUSHROOM_FOREST_CHANCE = 0.08;
+    private static final double MUSHROOM_PLAINS_CHANCE = 0.03;
     private boolean objectsPlaced = false;
 
     private SaveGameManager saveGameManager = new SaveGameManager("saves");
@@ -354,29 +360,46 @@ public class Jogo extends SimpleApplication {
     }
 
     /**
-     * Gera mushrooms nas regiões de floresta.
-     */
+     /**
+     * Gera cogumelos naturalmente.*/
     private void generateNaturalMushrooms() {
         VoxelWorld vw = world.getVoxelWorld();
-        Random random = new Random(12345L + 98765L);
+        Random random = new Random(MUSHROOM_RANDOM_SEED);
 
-        for (int x = 5; x < 315; x += 12) {
-            for (int z = 5; z < 315; z += 12) {
+        for (int x = 5; x < vw.getSizeX() - 5; x += MUSHROOM_GRID_STEP) {
+            for (int z = 5; z < vw.getSizeZ() - 5; z += MUSHROOM_GRID_STEP) {
+
                 int mushroomX = x + random.nextInt(5);
                 int mushroomZ = z + random.nextInt(5);
 
-                if (vw.getBiomeAt(mushroomX, mushroomZ) != Biome.FOREST) {
+                Biome biome = vw.getBiomeAt(mushroomX, mushroomZ);
+
+                double spawnChance;
+
+                if (biome == Biome.FOREST) {
+                    spawnChance = MUSHROOM_FOREST_CHANCE;
+                } else if (biome == Biome.PLAINS) {
+                    spawnChance = MUSHROOM_PLAINS_CHANCE;
+                } else {
                     continue;
                 }
 
-                if (random.nextDouble() < 0.20) {
+                if (random.nextDouble() < spawnChance) {
+
                     int groundY = findTerrainGroundY(vw, mushroomX, mushroomZ);
+
                     if (groundY < 0) {
                         continue;
                     }
 
                     Mushroom mushroom = new Mushroom(playerInventory, registry);
-                    mushroom.setPosition(mushroomX + 0.5f, groundY + 1.3f, mushroomZ + 0.5f);
+
+                    mushroom.setPosition(
+                            mushroomX + 0.5f,
+                            groundY + 1.3f,
+                            mushroomZ + 0.5f
+                    );
+
                     mushroom.setHudNotifier(hudAppState);
                     registry.add(mushroom);
                 }
