@@ -31,7 +31,8 @@ public class VoxelPalette {
         p.register(new WoodBlockType()); // id 3
         p.register(new GrassBlockType()); // id 4
         p.register(new LeavesBlockType()); // id 5
-        p.register(new SandBlockType()); // id 6
+        p.register(new SandBlockType());// id 6
+        p.register(new CactusBlockType());// id 7
         return p;
     }
 
@@ -42,4 +43,6 @@ public class VoxelPalette {
     public static final byte GRASS_ID = 4;
     public static final byte LEAVES_ID = 5;
     public static final byte SAND_ID = 6;
+    public static final byte CACTUS_ID = 7;
+
 }

@@ -114,12 +114,6 @@ public class VoxelWorld {
 
     public Node getNode() { return node; }
 
-    /* public void generateLayers() {
-        //generate a SINGLE block under the player:
-        Vector3i pos = new Vector3i(getRecommendedSpawn());
-        setBlock(pos.x, pos.y, pos.z, VoxelPalette.STONE_ID);
-    } */
-
     /**
      * Gera o terreno utilizando uma seed fixa.
      * A mesma seed produz sempre o mesmo terreno e as mesmas árvores.
@@ -160,6 +154,7 @@ public class VoxelWorld {
 
         // Gerar árvores depois de construir o terreno
         generateTrees();
+        generateCactos();
     }
 
     /**
@@ -266,6 +261,46 @@ public class VoxelWorld {
             }
         }
     }
+
+    /**
+     * Gera cactos exclusivamente nas regiões desérticas.
+     * A geração é determinística para a mesma seed.
+     */
+    private void generateCactos() {
+
+        Random random = new Random(worldSeed + 54321L);
+
+        for (int x = 4; x < sizeX - 4; x += 8) {
+            for (int z = 4; z < sizeZ - 4; z += 8) {
+
+                int cactusX = x + random.nextInt(5);
+                int cactusZ = z + random.nextInt(5);
+
+                if (biomeGenerator.getBiome(cactusX, cactusZ) != Biome.DESERT) {
+                    continue;
+                }
+
+                // Probabilidade de 7% por posição candidata.
+                if (random.nextDouble() < 0.07) {
+
+                    int groundY = getTerrainHeight(cactusX, cactusZ);
+
+                    // Cactos com 2 ou 3 blocos de altura.
+                    int cactusHeight = 2 + random.nextInt(2);
+
+                    for (int y = 1; y <= cactusHeight; y++) {
+                        setBlock(
+                                cactusX,
+                                groundY + y,
+                                cactusZ,
+                                VoxelPalette.CACTUS_ID
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Constrói uma árvore através de blocos de madeira e folhas.
      */

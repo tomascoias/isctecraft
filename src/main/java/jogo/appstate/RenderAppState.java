@@ -25,6 +25,7 @@ import jogo.gameobject.character.SkeletonEnemy;
 import jogo.gameobject.character.ZombieEnemy;
 import jogo.gameobject.item.*;
 
+import java.awt.*;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -295,6 +296,7 @@ public class RenderAppState extends BaseAppState {
             case SAND -> new ColorRGBA(0.90f, 0.82f, 0.55f, 1f);
             case PLANKS, STICK, WOODEN_PICKAXE -> new ColorRGBA(0.72f, 0.50f, 0.25f, 1f);
             case MUSHROOM, MUSHROOM_SOUP -> new ColorRGBA(0.88f, 0.16f, 0.16f, 1f);
+            case CACTUS -> new ColorRGBA(0.20f, 0.55f, 0.22f, 1f);
         };
     }
 

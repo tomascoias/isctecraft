@@ -10,7 +10,9 @@ public enum ItemType {
     WOODEN_PICKAXE("Picareta de Madeira"),
     STONE_PICKAXE("Picareta de Pedra"),
     MUSHROOM("Cogumelo"),
+    CACTUS("Cacto"),
     MUSHROOM_SOUP("Sopa de Cogumelos");
+
 
     private final String displayName;
 
