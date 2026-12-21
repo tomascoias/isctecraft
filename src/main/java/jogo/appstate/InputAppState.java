@@ -30,6 +30,7 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     private volatile boolean highscoreRequested;
     private float mouseDX, mouseDY;
     private boolean mouseCaptured = true;
+    private int selectedInventorySlot = 0;
 
     @Override
     protected void initialize(Application app) {
@@ -58,14 +59,21 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.addMapping("Interact", new KeyTrigger(KeyInput.KEY_E));
         // Consume Mushroom Soup (H)
         im.addMapping("ConsumeSoup", new KeyTrigger(KeyInput.KEY_H));
-        // Drop Item
+        // Drop Item e seleção de slot (1-6)
         im.addMapping("DropItem", new KeyTrigger(KeyInput.KEY_Q));
+        im.addMapping("SelectSlot1", new KeyTrigger(KeyInput.KEY_1));
+        im.addMapping("SelectSlot2", new KeyTrigger(KeyInput.KEY_2));
+        im.addMapping("SelectSlot3", new KeyTrigger(KeyInput.KEY_3));
+        im.addMapping("SelectSlot4", new KeyTrigger(KeyInput.KEY_4));
+        im.addMapping("SelectSlot5", new KeyTrigger(KeyInput.KEY_5));
+        im.addMapping("SelectSlot6", new KeyTrigger(KeyInput.KEY_6));
         // Acrescenta "QuickSave", "QuickLoad", "Highscore"
         im.addMapping("QuickSave", new KeyTrigger(KeyInput.KEY_F5));
         im.addMapping("QuickLoad", new KeyTrigger(KeyInput.KEY_F9));
         im.addMapping("Highscore", new KeyTrigger(KeyInput.KEY_K));
         im.addListener(this, "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Jump", "Sprint",
                 "ToggleMouse", "Break", "ToggleShading", "Respawn", "Interact", "ConsumeSoup", "DropItem",
+                "SelectSlot1", "SelectSlot2", "SelectSlot3", "SelectSlot4", "SelectSlot5", "SelectSlot6",
                 "QuickSave", "QuickLoad", "Highscore");
         im.addListener(this, "MouseX+", "MouseX-", "MouseY+", "MouseY-");
     }
@@ -90,6 +98,12 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.deleteMapping("Interact");
         im.deleteMapping("ConsumeSoup");
         im.deleteMapping("DropItem");
+        im.deleteMapping("SelectSlot1");
+        im.deleteMapping("SelectSlot2");
+        im.deleteMapping("SelectSlot3");
+        im.deleteMapping("SelectSlot4");
+        im.deleteMapping("SelectSlot5");
+        im.deleteMapping("SelectSlot6");
         im.deleteMapping("QuickSave");
         im.deleteMapping("QuickLoad");
         im.deleteMapping("Highscore");
@@ -138,6 +152,12 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
             case "DropItem" -> {
                 if (isPressed && mouseCaptured) dropRequested = true;
             }
+            case "SelectSlot1" -> { if (isPressed && mouseCaptured) selectedInventorySlot = 0; }
+            case "SelectSlot2" -> { if (isPressed && mouseCaptured) selectedInventorySlot = 1; }
+            case "SelectSlot3" -> { if (isPressed && mouseCaptured) selectedInventorySlot = 2; }
+            case "SelectSlot4" -> { if (isPressed && mouseCaptured) selectedInventorySlot = 3; }
+            case "SelectSlot5" -> { if (isPressed && mouseCaptured) selectedInventorySlot = 4; }
+            case "SelectSlot6" -> { if (isPressed && mouseCaptured) selectedInventorySlot = 5; }
             case "QuickSave" -> {
                 if (isPressed) saveRequested = true;
             }
@@ -258,7 +278,12 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         }
     }
 
+    public int getSelectedInventorySlot() {
+        return selectedInventorySlot;
+    }
+
     public boolean isMouseCaptured() {
         return mouseCaptured;
     }
 }
+

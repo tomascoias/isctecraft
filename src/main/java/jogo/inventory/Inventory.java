@@ -57,18 +57,24 @@ public class Inventory {
         }
     }
 
-    /** Tira itens do último slot para serem largados no chão (1 Unidade ou a Pilha Inteira) */
+    /** Tira itens do último slot para serem largados no chão (1 Unidade ou a Pilha Inteira). */
     public ItemStack dropLast(boolean wholeStack) {
+        return dropSlot(slots.size() - 1, wholeStack);
+    }
+
+    /** Tira itens do slot escolhido (0..slots.size()-1) para serem largados no chão (1 unidade ou pilha inteira). */
+    public ItemStack dropSlot(int slotIndex, boolean wholeStack) {
         if (slots.isEmpty()) {
             return null;
         }
-        ItemStack last = slots.get(slots.size() - 1);
-        int amount = wholeStack ? last.getQuantity() : 1;
-        last.remove(amount);
-        if (last.isEmpty()) {
-            slots.remove(last);
+        int idx = Math.max(0, Math.min(slotIndex, slots.size() - 1));
+        ItemStack target = slots.get(idx);
+        int amount = wholeStack ? target.getQuantity() : 1;
+        target.remove(amount);
+        if (target.isEmpty()) {
+            slots.remove(idx);
         }
-        return new ItemStack(last.getType(), amount);
+        return new ItemStack(target.getType(), amount);
     }
 
     /** Quantas unidades de um item tenho no total. */
@@ -106,3 +112,4 @@ public class Inventory {
         }
     }
 }
+

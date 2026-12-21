@@ -226,6 +226,8 @@ class WorldVisualEffects {
         if (blockId == VoxelPalette.DIRT_ID) return new ColorRGBA(0.46f, 0.30f, 0.15f, 1f);
         if (blockId == VoxelPalette.GRASS_ID) return new ColorRGBA(0.24f, 0.62f, 0.18f, 1f);
         if (blockId == VoxelPalette.LEAVES_ID) return new ColorRGBA(0.18f, 0.50f, 0.14f, 1f);
+        if (blockId == VoxelPalette.SAND_ID) return new ColorRGBA(0.84f, 0.74f, 0.46f, 1f);
+        if (blockId == VoxelPalette.CACTUS_ID) return new ColorRGBA(0.18f, 0.46f, 0.18f, 1f);
         return ColorRGBA.LightGray;
     }
 
@@ -296,3 +298,4 @@ class WorldVisualEffects {
         }
     }
 }
+

@@ -223,7 +223,7 @@ class HudTargetPanel {
         }
 
         BitmapText label = new BitmapText(font);
-        label.setText(text);
+        label.setText(HudAppState.sanitizeForFont(text));
         label.setSize(17f);
         label.setColor(PROMPT_TEXT_COLOR);
 
@@ -280,3 +280,4 @@ class HudTargetPanel {
         return g;
     }
 }
+

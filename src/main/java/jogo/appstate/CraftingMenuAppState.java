@@ -217,7 +217,7 @@ public class CraftingMenuAppState extends BaseAppState implements CraftingScreen
 
     private BitmapText addText(String text, float x, float yTop, float size, ColorRGBA color) {
         BitmapText label = new BitmapText(font);
-        label.setText(text);
+        label.setText(HudAppState.sanitizeForFont(text));
         label.setSize(size);
         label.setColor(color);
         label.setLocalTranslation(x, yTop, 2f);
@@ -249,3 +249,4 @@ public class CraftingMenuAppState extends BaseAppState implements CraftingScreen
         }
     }
 }
+

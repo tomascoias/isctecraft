@@ -30,6 +30,12 @@ public class RangedKiteStrategy implements AIStrategy {
             return;
         }
 
+        if (!enemy.hasLineOfSight()) {
+            enemy.reduceCooldown(tpf);
+            enemy.setState(AIState.IDLE);
+            return;
+        }
+
         double dist = enemy.distanceXZ(player);
         if (dist <= enemy.getAttackRange()) {
             enemy.setState(AIState.ATTACK);
@@ -47,3 +53,4 @@ public class RangedKiteStrategy implements AIStrategy {
         }
     }
 }
+

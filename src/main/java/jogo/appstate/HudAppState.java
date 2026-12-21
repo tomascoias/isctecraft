@@ -132,6 +132,9 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
         if (targetPanel != null) {
             targetPanel.configure(worldRootNode, cam, input, renderIndex, registry);
         }
+        if (inventoryPanel != null) {
+            inventoryPanel.setInput(input);
+        }
     }
 
     public void setPlayer(Player player) {
@@ -181,7 +184,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
         if (message == null || message.isBlank()) {
             return;
         }
-        messages.add(new TimedMessage(message, MESSAGE_DURATION));
+        messages.add(new TimedMessage(sanitizeForFont(message), MESSAGE_DURATION));
         while (messages.size() > MAX_MESSAGES) {
             messages.remove(0);
         }
@@ -198,6 +201,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
 
         inventoryPanel = new HudInventoryPanel(assetManager, font);
         inventoryPanel.setInventory(playerInventory);
+        inventoryPanel.setInput(input);
         hudNode.attachChild(inventoryPanel.getNode());
 
         targetPanel = new HudTargetPanel(assetManager, font);
@@ -237,7 +241,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
         hudNode.attachChild(healthText);
 
         killsText = new BitmapText(font);
-        killsText.setText("Derrotados: 0  |  Mão (25 dmg)");
+        killsText.setText(sanitizeForFont("Derrotados: 0  |  Mão (25 dmg)"));
         killsText.setSize(15f);
         killsText.setColor(TITLE_COLOR);
         killsBg = createQuad("KillsBg", 285f, BAR_HEIGHT + 8f, BG_COLOR);
@@ -278,7 +282,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
 
         // Legenda de controlos
         controlsHint = new BitmapText(font);
-        controlsHint.setText("[Segurar Rato Esq.] Partir  |  [E] Interagir / Atacar  |  [H] Sopa  |  [Q] Largar item  |  [R] Respawn");
+        controlsHint.setText("[Rato Esq.] Partir  |  [E] Interagir / Atacar  |  [1-6 / Q] Largar  |  [H] Sopa  |  [R] Respawn");
         controlsHint.setSize(14f);
         controlsHint.setColor(ColorRGBA.White);
         controlsNode.attachChild(createQuad("ControlsBg",
@@ -376,9 +380,9 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
 
         float ratio = maxHp > 0 ? (float) hp / maxHp : 0f;
         healthText.setText("VIDA: " + hp + " / " + maxHp);
-        killsText.setText("Derrotados: " + player.getEnemiesDefeated()
+        killsText.setText(sanitizeForFont("Derrotados: " + player.getEnemiesDefeated()
                 + "  |  " + player.getEquippedToolName()
-                + " (" + player.getEffectiveAttackDamage() + " dmg)");
+                + " (" + player.getEffectiveAttackDamage() + " dmg)"));
 
         float newW = Math.max(220f, killsText.getLineWidth() + 24f);
         killsBg.setMesh(new Quad(newW, BAR_HEIGHT + 8f));
@@ -468,6 +472,18 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
         return m;
     }
 
+    /**
+     * Substitui caracteres com til sem glifo na fonte padrão do jME3 ({@code Default.fnt}),
+     * preservando os textos originais na camada de domínio.
+     */
+    static String sanitizeForFont(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.replace('ã', 'a').replace('Ã', 'A')
+                .replace('õ', 'o').replace('Õ', 'O');
+    }
+
     @Override
     protected void cleanup(Application app) {
         if (player != null) {
@@ -492,3 +508,4 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
         }
     }
 }
+

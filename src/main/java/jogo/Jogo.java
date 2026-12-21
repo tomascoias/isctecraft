@@ -236,7 +236,7 @@ public class Jogo extends SimpleApplication {
             if (data.getPlayerHealth() > 0) {
                 player.setHealth(data.getPlayerHealth());
             }
-            player.setPosition(data.getPlayerX(), data.getPlayerY(), data.getPlayerZ());
+            playerAppState.teleportTo(data.getPlayerX(), data.getPlayerY(), data.getPlayerZ());
 
             VoxelWorld vw = world.getVoxelWorld();
             if (vw != null) {
@@ -333,7 +333,7 @@ public class Jogo extends SimpleApplication {
         if (!player.isAlive()) {
             return;
         }
-        ItemStack dropped = playerInventory.dropLast(input.isSprinting());
+        ItemStack dropped = playerInventory.dropSlot(input.getSelectedInventorySlot(), input.isSprinting());
         if (dropped == null) {
             hudAppState.showMessage("Não tens nada para largar.");
             return;
@@ -408,8 +408,9 @@ public class Jogo extends SimpleApplication {
     }
 
     private void placeNpcs() {
-        placeNpcOnGround(NpcFactory.createNpc(NpcType.HEALER, playerAppState.getPlayer(), playerInventory), -3f, -6f);
-        placeNpcOnGround(NpcFactory.createNpc(NpcType.MERCHANT, playerAppState.getPlayer(), playerInventory), 3f, -6f);
+        // Aliados posicionados na clareira fora do perímetro da casa (x >= spawn.x + 5)
+        placeNpcOnGround(NpcFactory.createNpc(NpcType.HEALER, playerAppState.getPlayer(), playerInventory), -4.5f, -6f);
+        placeNpcOnGround(NpcFactory.createNpc(NpcType.MERCHANT, playerAppState.getPlayer(), playerInventory), 0.5f, -6f);
         placeNpcOnGround(NpcFactory.createNpc(NpcType.ZOMBIE, playerAppState.getPlayer(), playerInventory), -6f, -15f);
         placeNpcOnGround(NpcFactory.createNpc(NpcType.SKELETON, playerAppState.getPlayer(), playerInventory), 7f, -18f);
     }
@@ -452,7 +453,8 @@ public class Jogo extends SimpleApplication {
         int top = vw.getTopSolidY(x, z);
         for (int y = top; y >= 0; y--) {
             byte id = vw.getBlock(x, y, z);
-            if (id == VoxelPalette.GRASS_ID || id == VoxelPalette.DIRT_ID || id == VoxelPalette.STONE_ID) {
+            if (id == VoxelPalette.GRASS_ID || id == VoxelPalette.DIRT_ID
+                    || id == VoxelPalette.STONE_ID || id == VoxelPalette.SAND_ID) {
                 if (!vw.isBlockSolid(x, y + 1, z) && !vw.isBlockSolid(x, y + 2, z)) {
                     return y;
                 }
@@ -461,3 +463,4 @@ public class Jogo extends SimpleApplication {
         return top;
     }
 }
+

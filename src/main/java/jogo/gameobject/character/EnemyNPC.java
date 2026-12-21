@@ -12,6 +12,7 @@ public abstract class EnemyNPC extends NPC {
     protected final float attackCooldown;
     protected float attackTimer = 0f;
     private AIStrategy aiStrategy;
+    private boolean hasLineOfSight = true;
 
     /**
      * Cria um inimigo com atributos de combate e estratégia inicial de IA.
@@ -45,6 +46,24 @@ public abstract class EnemyNPC extends NPC {
     @Override
     public boolean isHostile() {
         return true;
+    }
+
+    /**
+     * Indica se o inimigo tem linha de visão desobstruída até ao jogador (sem paredes ou tetos pelo meio).
+     *
+     * @return {@code true} se puder ver/atacar o jogador
+     */
+    public boolean hasLineOfSight() {
+        return hasLineOfSight;
+    }
+
+    /**
+     * Atualiza se existe linha de visão livre entre o inimigo e o jogador.
+     *
+     * @param hasLineOfSight {@code true} quando não existem obstáculos sólidos entre ambos
+     */
+    public void setHasLineOfSight(boolean hasLineOfSight) {
+        this.hasLineOfSight = hasLineOfSight;
     }
 
     /**
@@ -126,7 +145,7 @@ public abstract class EnemyNPC extends NPC {
      * @return {@code true} se o ataque foi desferido neste passo
      */
     protected boolean tryAttack(Player player, float tpf, String attackText) {
-        if (player == null || !player.isAlive()) {
+        if (player == null || !player.isAlive() || !hasLineOfSight) {
             return false;
         }
         faceTowards(player.getPosition());
@@ -170,3 +189,4 @@ public abstract class EnemyNPC extends NPC {
         }
     }
 }
+

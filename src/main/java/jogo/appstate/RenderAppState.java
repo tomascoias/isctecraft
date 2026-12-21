@@ -25,15 +25,12 @@ import jogo.gameobject.character.SkeletonEnemy;
 import jogo.gameobject.character.ZombieEnemy;
 import jogo.gameobject.item.*;
 
-import java.awt.*;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 import jogo.inventory.ItemType;
-import jogo.voxel.generation.HouseBuilder;
-import jogo.inventory.ItemStack;
 
 public class RenderAppState extends BaseAppState {
 
@@ -350,3 +347,4 @@ public class RenderAppState extends BaseAppState {
         }
     }
 }
+

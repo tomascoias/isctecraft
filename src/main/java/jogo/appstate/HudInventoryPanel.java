@@ -35,6 +35,7 @@ class HudInventoryPanel {
     private final Node pickupNode = new Node("HudPickupToast");
 
     private Inventory inventory;
+    private InputAppState input;
     private int screenW = 1280;
     private float pollTimer = 0f;
     private String lastSignature = null;
@@ -57,6 +58,11 @@ class HudInventoryPanel {
 
     void setInventory(Inventory inventory) {
         this.inventory = inventory;
+        this.lastSignature = null;
+    }
+
+    void setInput(InputAppState input) {
+        this.input = input;
         this.lastSignature = null;
     }
 
@@ -91,8 +97,10 @@ class HudInventoryPanel {
             return;
         }
         List<ItemStack> slots = inventory.getSlots();
+        int rawSelected = input != null ? input.getSelectedInventorySlot() : 0;
+        int activeIdx = slots.isEmpty() ? -1 : Math.max(0, Math.min(rawSelected, slots.size() - 1));
         StringBuilder sig = new StringBuilder();
-        sig.append(slots.size()).append('/').append(inventory.getCapacity()).append('|');
+        sig.append(slots.size()).append('/').append(inventory.getCapacity()).append('|').append(activeIdx).append('|');
         for (ItemStack s : slots) {
             sig.append(s.getType().name()).append(':').append(s.getQuantity()).append(';');
         }
@@ -117,18 +125,26 @@ class HudInventoryPanel {
 
         if (slots.isEmpty()) {
             BitmapText empty = new BitmapText(font);
-            empty.setText("(vazio - segura botão esq. do rato para partir)");
+            empty.setText(HudAppState.sanitizeForFont("(vazio - segura botão esq. do rato para partir)"));
             empty.setSize(14f);
             empty.setColor(new ColorRGBA(0.78f, 0.78f, 0.82f, 1f));
             lines.add(empty);
         } else {
-            for (ItemStack stack : slots) {
+            for (int i = 0; i < slots.size(); i++) {
+                ItemStack stack = slots.get(i);
+                boolean selected = (i == activeIdx);
                 BitmapText itemLine = new BitmapText(font);
-                itemLine.setText("- " + stack.getType().getDisplayName() + ": " + stack.getQuantity());
+                String prefix = selected ? "> [" + (i + 1) + "] " : "  [" + (i + 1) + "] ";
+                itemLine.setText(HudAppState.sanitizeForFont(prefix + stack.getType().getDisplayName() + ": " + stack.getQuantity()));
                 itemLine.setSize(15f);
-                itemLine.setColor(ColorRGBA.White);
+                itemLine.setColor(selected ? TITLE_COLOR : ColorRGBA.White);
                 lines.add(itemLine);
             }
+            BitmapText dropHint = new BitmapText(font);
+            dropHint.setText("1-6: escolher | Q: 1 | Shift+Q: tudo");
+            dropHint.setSize(13f);
+            dropHint.setColor(new ColorRGBA(0.75f, 0.78f, 0.82f, 1f));
+            lines.add(dropHint);
         }
 
         float maxWidth = 220f;
@@ -167,7 +183,7 @@ class HudInventoryPanel {
         }
 
         BitmapText label = new BitmapText(font);
-        label.setText(pickupText);
+        label.setText(HudAppState.sanitizeForFont(pickupText));
         label.setSize(19f);
         label.setColor(pickupIsError ? PICKUP_ERR_COLOR : PICKUP_OK_COLOR);
 
@@ -192,3 +208,4 @@ class HudInventoryPanel {
         return g;
     }
 }
+

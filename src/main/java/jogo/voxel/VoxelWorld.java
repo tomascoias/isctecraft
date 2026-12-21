@@ -136,26 +136,23 @@ public class VoxelWorld {
                 int terrainHeight = getTerrainHeight(x, z);
                 Biome biome = biomeGenerator.getBiome(x, z);
 
-                // Gerar pedra nas camadas inferiores
-                for (int y = 0; y < terrainHeight - 2; y++) {
+                // Gerar pedra nas camadas inferiores (deixando 3 camadas para terra/areia, sem vazios)
+                int stoneTop = Math.max(1, terrainHeight - 3);
+                for (int y = 0; y < stoneTop; y++) {
                     setBlock(x, y, z, VoxelPalette.STONE_ID);
                 }
-                //Relva por cima da terra
                 if (biome == Biome.DESERT) {
-
-                    // Duas camadas de areia
-                    for (int y = terrainHeight - 2; y <= terrainHeight; y++) {
+                    // Camadas sólidas de areia até à superfície
+                    for (int y = stoneTop; y <= terrainHeight; y++) {
                         setBlock(x, y, z, VoxelPalette.SAND_ID);
                     }
-
                 } else {
-
-                    // Terra por baixo da relva
-                    setBlock(x, terrainHeight - 1, z, VoxelPalette.DIRT_ID);
-
+                    // 3 camadas sólidas de terra por baixo da relva (evita buracos ocos e pedra exposta em encostas)
+                    for (int y = stoneTop; y < terrainHeight; y++) {
+                        setBlock(x, y, z, VoxelPalette.DIRT_ID);
+                    }
                     // Relva à superfície
                     setBlock(x, terrainHeight, z, VoxelPalette.GRASS_ID);
-
                 }
             }
         }
@@ -222,7 +219,7 @@ public class VoxelWorld {
 
         // Interior do deserto.
         if (z >= 620) {
-            return desertHeight;
+            return Math.max(4, Math.min(sizeY - 7, desertHeight));
         }
 
         return Math.max(4, Math.min(sizeY - 7, normalHeight));
@@ -288,7 +285,7 @@ public class VoxelWorld {
                     continue;
                 }
 
-                // Probabilidade de 7% por posição candidata.
+                // Probabilidade de 4% por posição candidata.
                 if (random.nextDouble() < 0.04) {
 
                     int groundY = getTerrainHeight(cactusX, cactusZ);
@@ -577,3 +574,4 @@ public class VoxelWorld {
         return biomeGenerator.getBiome(x, z);
     }
 }
+

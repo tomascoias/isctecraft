@@ -12,7 +12,9 @@ import jogo.gameobject.character.NpcFactory;
 import jogo.gameobject.character.NpcSpawner;
 import jogo.gameobject.character.NpcType;
 import jogo.gameobject.character.Player;
+import jogo.gameobject.item.Door;
 import jogo.inventory.Inventory;
+import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
 import java.util.Random;
@@ -78,6 +80,9 @@ public class NpcAppState extends BaseAppState {
                     registry.remove(npc);
                     continue;
                 }
+                if (npc instanceof EnemyNPC enemy) {
+                    enemy.setHasLineOfSight(hasLineOfSight(vw, enemy, player));
+                }
                 Vec3 prev = new Vec3(npc.getPosition().x, npc.getPosition().y, npc.getPosition().z);
                 npc.updateAI(player, dt);
                 resolveTerrainPosition(npc, prev, vw);
@@ -102,7 +107,7 @@ public class NpcAppState extends BaseAppState {
             float sz = (float) (p.z + Math.sin(angle) * dist);
             int bx = (int) Math.floor(sx);
             int bz = (int) Math.floor(sz);
-            int groundY = findWalkableGroundY(vw, bx, bz, (int) Math.floor(p.y));
+            int groundY = findWalkableGroundY(vw, bx, bz, (int) Math.floor(p.y) - 1);
             if (groundY >= 0) {
                 NPC spawned = NpcFactory.createNpc(type, player, playerInventory);
                 spawned.setPosition(sx, groundY + 1.0f, sz);
@@ -124,7 +129,15 @@ public class NpcAppState extends BaseAppState {
         int bx = (int) Math.floor(pos.x);
         int bz = (int) Math.floor(pos.z);
 
-        int walkableY = findWalkableGroundY(vw, bx, bz, (int) Math.floor(previousPos.y));
+        // Impede NPCs de atravessar uma porta fechada
+        if (isBlockedByClosedDoor(pos.x, pos.y, pos.z)) {
+            npc.setPosition(previousPos);
+            return;
+        }
+
+        // previousPos.y = groundY + 1.0f, logo o bloco onde o NPC assenta os pés está em floor(y) - 1
+        int currentGroundY = (int) Math.floor(previousPos.y) - 1;
+        int walkableY = findWalkableGroundY(vw, bx, bz, currentGroundY);
         if (walkableY < 0) {
             npc.setPosition(previousPos);
             return;
@@ -132,14 +145,22 @@ public class NpcAppState extends BaseAppState {
         npc.setPosition(pos.x, walkableY + 1.0f, pos.z);
     }
 
-    private int findWalkableGroundY(VoxelWorld vw, int x, int z, int currentFootY) {
+    private int findWalkableGroundY(VoxelWorld vw, int x, int z, int currentGroundY) {
         int topSolid = vw.getTopSolidY(x, z);
         if (topSolid < 0) {
             return -1;
         }
-        int maxSearchY = Math.min(topSolid, currentFootY + 2);
-        int minSearchY = Math.max(0, currentFootY - 4);
+        // Sobe no máximo 1 bloco de desnível (nunca trepa paredes/telhados de 3 blocos)
+        int maxSearchY = Math.min(topSolid, currentGroundY + 1);
+        int minSearchY = Math.max(0, currentGroundY - 3);
         for (int y = maxSearchY; y >= minSearchY; y--) {
+            byte blockId = vw.getBlock(x, y, z);
+            // Não permite caminhar sobre telhados/paredes de madeira, copas de árvores ou cactos
+            if (blockId == VoxelPalette.WOOD_ID
+                    || blockId == VoxelPalette.LEAVES_ID
+                    || blockId == VoxelPalette.CACTUS_ID) {
+                continue;
+            }
             if (vw.isBlockSolid(x, y, z)
                     && !vw.isBlockSolid(x, y + 1, z)
                     && !vw.isBlockSolid(x, y + 2, z)) {
@@ -147,6 +168,62 @@ public class NpcAppState extends BaseAppState {
             }
         }
         return -1;
+    }
+
+    /**
+     * Verifica se existe linha de visão desobstruída (sem blocos sólidos nem porta fechada)
+     * entre os olhos do inimigo e os olhos do jogador.
+     */
+    private boolean hasLineOfSight(VoxelWorld vw, NPC npc, Player player) {
+        if (vw == null || player == null) {
+            return true;
+        }
+        Vec3 from = npc.getPosition();
+        Vec3 to = player.getPosition();
+        if (Math.abs(from.y - to.y) > 2.4f) {
+            return false;
+        }
+
+        float x0 = from.x;
+        float y0 = from.y + 1.35f;
+        float z0 = from.z;
+        float dx = to.x - x0;
+        float dy = (to.y + 1.45f) - y0;
+        float dz = to.z - z0;
+        float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist < 0.35f) {
+            return true;
+        }
+
+        float step = 0.25f;
+        int steps = (int) (dist / step);
+        for (int i = 1; i < steps; i++) {
+            float t = (i * step) / dist;
+            float sx = x0 + dx * t;
+            float sy = y0 + dy * t;
+            float sz = z0 + dz * t;
+            if (vw.isBlockSolid((int) Math.floor(sx), (int) Math.floor(sy), (int) Math.floor(sz))) {
+                return false;
+            }
+            if (isBlockedByClosedDoor(sx, sy, sz)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isBlockedByClosedDoor(float x, float y, float z) {
+        for (GameObject obj : registry.getAll()) {
+            if (obj instanceof Door door && !door.isOpen()) {
+                Vec3 dp = door.getPosition();
+                if (Math.abs(x - dp.x) <= 0.60f
+                        && Math.abs(z - dp.z) <= 0.45f
+                        && y >= dp.y - 0.5f && y <= dp.y + Door.HEIGHT + 0.2f) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Override
@@ -158,3 +235,4 @@ public class NpcAppState extends BaseAppState {
     @Override
     protected void onDisable() { }
 }
+

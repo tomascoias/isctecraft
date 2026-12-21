@@ -437,7 +437,20 @@ public class PlayerAppState extends BaseAppState {
     /**
      * Mantido por compatibilidade com {@link WorldAppState}; a colisão AABB lê diretamente o {@link VoxelWorld} atualizado.
      */
+    /**
+     * Teleporta o jogador para as coordenadas indicadas (usado ao carregar um save com F9).
+     */
+    public void teleportTo(float x, float y, float z) {
+        position.set(x, y, z);
+        velY = 0f;
+        onGround = false;
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        syncTransforms();
+    }
+
     public void refreshPhysics() {
         // Sem necessidade de recriar corpos Bullet: as colisões AABB leem logo o bloco partido no frame seguinte
     }
 }
+

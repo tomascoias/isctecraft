@@ -28,7 +28,8 @@ public class MeleeChaseStrategy implements AIStrategy {
 
     @Override
     public void update(EnemyNPC enemy, Player player, float tpf) {
-        if (player == null || !player.isAlive()) {
+        if (player == null || !player.isAlive() || !enemy.hasLineOfSight()) {
+            enemy.reduceCooldown(tpf);
             patrol(enemy, tpf);
             return;
         }
@@ -58,3 +59,4 @@ public class MeleeChaseStrategy implements AIStrategy {
         }
     }
 }
+
