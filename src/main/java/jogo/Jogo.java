@@ -18,6 +18,7 @@ import jogo.engine.BlockBreakListener;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
+import jogo.inventory.*;
 import jogo.voxel.generation.Biome;
 import java.util.List;
 import java.util.Map;
@@ -28,10 +29,6 @@ import jogo.gameobject.character.NpcFactory;
 import jogo.gameobject.character.NpcType;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.*;
-import jogo.inventory.BlockDrops;
-import jogo.inventory.Inventory;
-import jogo.inventory.ItemType;
-import jogo.inventory.BlockCollector;
 import jogo.persistence.HighscoreEntry;
 import jogo.persistence.HighscoreManager;
 import jogo.persistence.PersistenceException;
@@ -44,6 +41,7 @@ import jogo.crafting.RecipeBook;
 import jogo.gameobject.GameObject;
 import jogo.appstate.CraftingMenuAppState;
 import jogo.engine.CraftingScreen;
+import jogo.voxel.generation.HouseBuilder;
 
 /**
  * Main application entry.
@@ -180,7 +178,9 @@ public class Jogo extends SimpleApplication {
             placeNpcs();
             objectsPlaced = true;
         }
-
+        if (input != null && input.consumeDropRequested()) {
+            dropFromInventory();
+        }
         if (input != null && input.consumeSaveRequested()) {
             saveCurrentGame("slot1");
         }
@@ -282,13 +282,75 @@ public class Jogo extends SimpleApplication {
     }
 
     private void placeObjects() {
-        placeOnGround(new Chest(playerInventory), 0f);
-        placeOnGround(new CraftingTable(recipeBook, playerInventory, craftingScreen), 2f);
         for (int i = 0; i < 6; i++) {
             placeOnGround(new Mushroom(playerInventory, registry), -2f - i);
         }
-        placeOnGround(new Door(), 4f);
-        placeOnGround(new Sign("A mesa de crafting transforma madeira em ferramentas. Parte árvores!"), 6f);
+        placeHouse();
+    }
+
+    /** Spawn da casa com a mesa de crafting, dois baús e a placa à entrada. */
+    private void placeHouse() {
+        Vector3f spawn = world.getRecommendedSpawnPosition();
+        int x0 = (int) Math.floor(spawn.x) + 5;
+        int z0 = (int) Math.floor(spawn.z) - 11;
+
+        VoxelWorld vw = world.getVoxelWorld();
+        int floorY = HouseBuilder.build(vw, x0, z0);
+        vw.rebuildDirtyChunks(bulletAppState.getPhysicsSpace());
+
+        float y = floorY + 1.3f;                      // Mesmo critério do placeOnGround
+        float backZ = z0 + 1.5f;                      // Encostados à parede do fundo
+
+        placeAt(new Chest(playerInventory, ItemType.STONE, 5), x0 + 1.5f, y, backZ);
+        placeAt(new CraftingTable(recipeBook, playerInventory, craftingScreen), x0 + 3.5f, y, backZ);
+        placeAt(new Chest(playerInventory, ItemType.MUSHROOM, 3), x0 + 5.5f, y, backZ);
+        
+        placeAt(new Door(), HouseBuilder.doorX(x0) + 0.5f, y, z0 + HouseBuilder.DEPTH - 0.5f);
+
+        float signX = x0 + 5.5f;
+        float signZ = z0 + HouseBuilder.DEPTH + 0.5f;
+        placeAt(new Sign("Casa de crafting: lá dentro tens a mesa (madeira -> ferramentas) e baús com pedra e cogumelos."), signX, findTerrainGroundY(vw, (int) Math.floor(signX), (int) Math.floor(signZ)) + 1.3f, signZ);
+    }
+
+    private void placeAt(GameObject object, float x, float y, float z) {
+        object.setPosition(x, y, z);
+        if (object instanceof Item item) {
+            item.setHudNotifier(hudAppState);
+        }
+        registry.add(object);
+        System.out.println(object.getName() + " colocado em " + x + ", " + y + ", " + z);
+    }
+
+    /** Drop do ultimo item do invetario. {Q: 1U | Shift+Q: Piha Inteira} */
+    private void dropFromInventory() {
+        Player player = playerAppState.getPlayer();
+        if (!player.isAlive()) {
+            return;
+        }
+        ItemStack dropped = playerInventory.dropLast(input.isSprinting());
+        if (dropped == null) {
+            hudAppState.showMessage("Não tens nada para largar.");
+            return;
+        }
+        VoxelWorld vw = world.getVoxelWorld();
+        Vec3 pos = player.getPosition();
+        Vector3f dir = cam.getDirection();
+        float x = pos.x + dir.x * 1.3f;
+        float z = pos.z + dir.z * 1.3f;
+
+        // Se a frente estiver tapada por um bloco, larga aos pés
+        if (vw.isBlockSolid((int) Math.floor(x), (int) Math.floor(pos.y + 0.5f), (int) Math.floor(z))) {
+            x = pos.x;
+            z = pos.z;
+        }
+        int by = (int) Math.floor(pos.y + 0.5f);
+        while (by > 0 && !vw.isBlockSolid((int) Math.floor(x), by, (int) Math.floor(z))) {
+            by--;
+        }
+
+        DroppedItem item = new DroppedItem(dropped.getType(), dropped.getQuantity(), playerInventory, registry);
+        placeAt(item, x, by + 1.2f, z);
+        hudAppState.showMessage("Largaste " + dropped.getQuantity() + "x " + dropped.getType().getDisplayName() + " (E para apanhar).");
     }
 
     /**

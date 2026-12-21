@@ -23,17 +23,16 @@ import jogo.gameobject.character.NPC;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.character.SkeletonEnemy;
 import jogo.gameobject.character.ZombieEnemy;
-import jogo.gameobject.item.Chest;
-import jogo.gameobject.item.CraftingTable;
-import jogo.gameobject.item.Door;
-import jogo.gameobject.item.Item;
-import jogo.gameobject.item.Mushroom;
-import jogo.gameobject.item.Sign;
+import jogo.gameobject.item.*;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+
+import jogo.inventory.ItemType;
+import jogo.voxel.generation.HouseBuilder;
+import jogo.inventory.ItemStack;
 
 public class RenderAppState extends BaseAppState {
 
@@ -275,9 +274,28 @@ public class RenderAppState extends BaseAppState {
             return itemNode;
         }
 
+        else if (item instanceof DroppedItem dropped) {
+            Geometry cube = new Geometry("Dropped_Item", new Box(0.18f, 0.18f, 0.18f));
+            cube.setMaterial(colored(colorForItem(dropped.getItemType())));
+            itemNode.attachChild(cube);
+            return itemNode;
+        }
+
         Geometry g = new Geometry(item.getName(), new Box(0.3f, 0.3f, 0.3f));
         g.setMaterial(colored(ColorRGBA.Yellow));
         return g;
+    }
+
+    // Diferenciar o bloco (COR)
+    private ColorRGBA colorForItem(ItemType type) {
+        return switch (type) {
+            case DIRT -> new ColorRGBA(0.45f, 0.30f, 0.16f, 1f);
+            case STONE, STONE_PICKAXE -> new ColorRGBA(0.55f, 0.55f, 0.58f, 1f);
+            case WOOD -> new ColorRGBA(0.40f, 0.26f, 0.12f, 1f);
+            case SAND -> new ColorRGBA(0.90f, 0.82f, 0.55f, 1f);
+            case PLANKS, STICK, WOODEN_PICKAXE -> new ColorRGBA(0.72f, 0.50f, 0.25f, 1f);
+            case MUSHROOM, MUSHROOM_SOUP -> new ColorRGBA(0.88f, 0.16f, 0.16f, 1f);
+        };
     }
 
     private Material colored(ColorRGBA color) {

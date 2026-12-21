@@ -23,11 +23,7 @@ import jogo.gameobject.character.MerchantAlly;
 import jogo.gameobject.character.NPC;
 import jogo.gameobject.character.NpcDistanceComparator;
 import jogo.gameobject.character.Player;
-import jogo.gameobject.item.Chest;
-import jogo.gameobject.item.CraftingTable;
-import jogo.gameobject.item.Door;
-import jogo.gameobject.item.Mushroom;
-import jogo.gameobject.item.Sign;
+import jogo.gameobject.item.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -185,21 +181,21 @@ class HudTargetPanel {
     private String describeTarget(GameObject obj) {
         if (obj instanceof HealerAlly) {
             HealerAlly healer = (HealerAlly) obj;
-            return "[E] " + healer.getName() + " [" + healer.getState().getLabel()
-                    + "] - Curar +" + healer.getHealAmount() + " HP";
+            return "[E] " + healer.getName() + " [" + healer.getState().getLabel() + "] - Curar +" + healer.getHealAmount() + " HP";
         }
         if (obj instanceof MerchantAlly) {
             MerchantAlly merchant = (MerchantAlly) obj;
-            return "[E] " + merchant.getName() + " [" + merchant.getState().getLabel()
-                    + "] - Trocar 2x Madeira -> 1x Sopa";
+            return "[E] " + merchant.getName() + " [" + merchant.getState().getLabel() + "] - Trocar 2x Madeira -> 1x Sopa";
         }
         if (obj instanceof EnemyNPC) {
             EnemyNPC enemy = (EnemyNPC) obj;
-            return "[E] " + enemy.getName() + " [" + enemy.getState().getLabel() + " | "
-                    + enemy.getHealth() + "/" + enemy.getMaxHealth() + " HP] - Atacar";
+            return "[E] " + enemy.getName() + " [" + enemy.getState().getLabel() + " | " + enemy.getHealth() + "/" + enemy.getMaxHealth() + " HP] - Atacar";
         }
-        if (obj instanceof Chest) {
-            return "[E] Baú - Receber 5x Pedra";
+        if (obj instanceof Chest chest) {
+            return "[E] Baú - Receber " + chest.getAmount() + "x " + chest.getItemType().getDisplayName();
+        }
+        if (obj instanceof DroppedItem dropped) {
+            return "[E] " + dropped.getItemType().getDisplayName() + " x" + dropped.getAmount() + " - Apanhar";
         }
         if (obj instanceof CraftingTable) {
             return "[E] Mesa de Crafting - Abrir receitas";

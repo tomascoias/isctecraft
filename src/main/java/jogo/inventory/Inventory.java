@@ -57,6 +57,20 @@ public class Inventory {
         }
     }
 
+    /** Tira itens do último slot para serem largados no chão (1 Unidade ou a Pilha Inteira) */
+    public ItemStack dropLast(boolean wholeStack) {
+        if (slots.isEmpty()) {
+            return null;
+        }
+        ItemStack last = slots.get(slots.size() - 1);
+        int amount = wholeStack ? last.getQuantity() : 1;
+        last.remove(amount);
+        if (last.isEmpty()) {
+            slots.remove(last);
+        }
+        return new ItemStack(last.getType(), amount);
+    }
+
     /** Quantas unidades de um item tenho no total. */
     public int count(ItemType type) {
         int total = 0;

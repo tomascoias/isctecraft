@@ -105,4 +105,37 @@ class InventoryTest {
         assertTrue(stack.isEmpty());
         assertTrue(new ItemStack(ItemType.DIRT, 5).toString().contains("5"));
     }
+
+    // Largar uma Unidade de Item ou a Stack
+    @Test
+    void dropLastTakesOneUnitFromTheLastSlot() throws InventoryException {
+        Inventory inventory = new Inventory(6);
+        inventory.add(ItemType.DIRT, 3);
+        inventory.add(ItemType.STONE, 4);
+
+        ItemStack dropped = inventory.dropLast(false);
+
+        assertEquals(ItemType.STONE, dropped.getType());
+        assertEquals(1, dropped.getQuantity());
+        assertEquals(3, inventory.count(ItemType.STONE));
+        assertEquals(3, inventory.count(ItemType.DIRT));
+    }
+
+    @Test
+    void dropLastWholeStackFreesTheSlot() throws InventoryException {
+        Inventory inventory = new Inventory(6);
+        inventory.add(ItemType.DIRT, 3);
+        inventory.add(ItemType.STONE, 4);
+
+        ItemStack dropped = inventory.dropLast(true);
+
+        assertEquals(4, dropped.getQuantity());
+        assertEquals(0, inventory.count(ItemType.STONE));
+        assertEquals(1, inventory.getSlots().size());
+    }
+
+    @Test
+    void dropLastOnAnEmptyInventoryReturnsNull() {
+        assertNull(new Inventory(6).dropLast(false));
+    }
 }

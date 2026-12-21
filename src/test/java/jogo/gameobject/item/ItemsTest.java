@@ -75,18 +75,47 @@ class ItemsTest {
     @Test
     void chestGivesStoneToThePlayer() {
         Inventory inventory = new Inventory(6);
-        new Chest(inventory).onInteract();
+        new Chest(inventory, ItemType.STONE, 5).onInteract();   // antes: new Chest(inventory)
         assertEquals(5, inventory.count(ItemType.STONE));
     }
 
     @Test
     void allItemsAreInteractable() {
         Interactable[] objects = {
-                new Door(), new Sign("x"), new Chest(new Inventory(6)),
+                new Door(), new Sign("x"), new Chest(new Inventory(6), ItemType.STONE, 5),
                 new Mushroom(new Inventory(6), new GameRegistry())
         };
         for (Interactable object : objects) {
             assertDoesNotThrow(object::onInteract);   // chamado pela interface, sem saber a classe concreta
         }
+    }
+
+    // Item quando é largado
+
+    @Test
+    void pickingUpADroppedItemReturnsItToTheInventory() {
+        GameRegistry registry = new GameRegistry();
+        Inventory inventory = new Inventory(6);
+        DroppedItem dropped = new DroppedItem(ItemType.STONE, 4, inventory, registry);
+        registry.add(dropped);
+
+        dropped.onInteract();
+
+        assertEquals(4, inventory.count(ItemType.STONE));
+        assertFalse(registry.getAll().contains(dropped));
+    }
+
+    @Test
+    void aDroppedItemStaysOnTheGroundWhenTheInventoryIsFull() throws InventoryException {
+        GameRegistry registry = new GameRegistry();
+        Inventory full = new Inventory(1);
+        full.add(ItemType.DIRT, ItemStack.MAX_STACK);
+        DroppedItem dropped = new DroppedItem(ItemType.STONE, 1, full, registry);
+        registry.add(dropped);
+
+        dropped.onInteract();
+
+        assertTrue(registry.getAll().contains(dropped));
+        assertEquals(0, full.count(ItemType.STONE));
     }
 }

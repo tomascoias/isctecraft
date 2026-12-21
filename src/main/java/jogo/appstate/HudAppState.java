@@ -278,7 +278,7 @@ public class HudAppState extends BaseAppState implements HudNotifier, Observer<C
 
         // Legenda de controlos
         controlsHint = new BitmapText(font);
-        controlsHint.setText("[Segurar Rato Esq.] Partir  |  [E] Interagir / Atacar  |  [H] Sopa  |  [R] Respawn");
+        controlsHint.setText("[Segurar Rato Esq.] Partir  |  [E] Interagir / Atacar  |  [H] Sopa  |  [Q] Largar item  |  [R] Respawn");
         controlsHint.setSize(14f);
         controlsHint.setColor(ColorRGBA.White);
         controlsNode.attachChild(createQuad("ControlsBg",
